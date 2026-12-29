@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { check, nameOf, parse, toCode, toText } from "../site/protocol.js";
+import { checkFile } from "../scripts/check.mjs";
+
+const text = readFileSync(new URL("../site/padrao.json", import.meta.url), "utf8");
+const example = readFileSync(new URL("../configuracoes/configuracao-exemplo-1.json", import.meta.url), "utf8");
+
+/** The default with one change: path "phases.0.chefSpeed", or a function. */
+function changed(path, value) {
+  const config = JSON.parse(text);
+  if (typeof path === "function") path(config);
+  else {
+    const keys = path.split(".");
+    keys.slice(0, -1).reduce((target, key) => target[key], config)[keys.at(-1)] = value;
+  }
+  return config;
+}
+const paths = (config) => check(config).problems.map((problem) => problem.path);
+
+test("the game's default is valid", () => {
+  assert.deepEqual(check(parse(text)), { problems: [], warnings: [] });
+});
+
+for (const [path, value] of [
+  ["studyCode", ""], ["configVersion", -1], ["gamesPerAssistant.Ana", 1.5], ["assistants.Eva.speed", 0],
+  ["assistants.Eva.sleepChance", 1.5], ["assistants.Eva.sleepChance", 0.125], ["assistants.Eva.chopSeconds", null],
+  ["assistants.Eva.helpFace", "Sleepy"], ["lastDeliveriesPanel.enabled", true], ["training.end.seconds", 0],
+  ["phases.0.end.seconds", 90.5], ["phases.0.end.type", "ambos"], ["phases.0.end.targetScore", 60],
+  ["phases.0.chefSpeed", "4"], ["phases.0.assistantSpeed", -1], ["phases.0.orders.maxConcurrent", 6],
+  ["phases.0.orders.intervalSeconds", 0], ["phases.0.expiration.penalty", -10], ["phases.0.pointsPerPlate", 0],
+  ["phases.0.speedBonus", true], ["phases.0.lettuce", true], ["phases.0.hasAssistant", false], ["phases.1.index", 5],
+  ["phases.0.chefsSpeed", 4],
+]) {
+  test("refuses " + path + " = " + JSON.stringify(value), () => assert.deepEqual(paths(changed(path, value)), [path]));
+}
+
+test("a missing field is a structural problem", () => {
+  const { problems } = check(changed((config) => { delete config.phases[2].chefSpeed; }));
+  assert.equal(problems.length, 1);
+  assert.equal(problems[0].structural, true);
+  assert.equal(problems[0].label, "Fase 3, velocidade do chef");
+});
+
+test("the games of the assistants add up to the number of phases", () => {
+  assert.deepEqual(paths(changed((config) => config.phases.pop())), ["gamesPerAssistant"]);
+});
+
+test("a phase can end by score, in multiples of the points per plate", () => {
+  assert.deepEqual(paths(changed("phases.0.end", { type: "score", targetScore: 60 })), []);
+  assert.deepEqual(paths(changed("phases.0.end", { type: "score", targetScore: 50 })), ["phases.0.end.targetScore"]);
+});
+
+test("warns about an order that never expires", () => {
+  const { problems, warnings } = check(changed("phases.0.expiration.enabled", true));
+  assert.equal(problems.length, 0);
+  assert.match(warnings.join(), /^Fase 1: nenhum pedido chega a expirar/);
+});
+
+test("refuses text that only the game would refuse", () => {
+  assert.throws(() => parse(text.replace('"studyCode"', '"studyCode": "a", "studyCode"')), /repetido/);
+  assert.throws(() => parse(text.replace('"seconds": 90', '"seconds": 90.0')), /outro jeito/);
+  assert.throws(() => parse("{"), /JSON válido/);
+});
+
+test("names are safe in a link", () => {
+  assert.equal(toCode("  Adriana Conceição (piloto) "), "adriana-conceicao-piloto");
+  assert.equal(toCode("../x?y=1&z"), "x-y-1-z");
+  assert.equal(nameOf({ studyCode: "adriana", configVersion: 1 }), "configuracao-adriana-1");
+});
+
+test("a published file has the name that is inside it", () => {
+  assert.deepEqual(checkFile("configuracao-exemplo-1.json", example), []);
+  assert.match(checkFile("configuracao-exemplo-2.json", example)[0], /precisa ser configuracao-exemplo-1\.json/);
+  assert.match(checkFile("x.json", toText(changed("studyCode", "Adriana 1")))[0], /adriana-1/);
+  assert.match(checkFile("x.json", toText(changed("phases.0.chefSpeed", 0)))[0], /Fase 1, velocidade do chef/);
+});
