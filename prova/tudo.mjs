@@ -1,0 +1,12 @@
+import { chromium } from "playwright-core"; import { readFileSync, writeFileSync } from "node:fs";
+const browser = await chromium.launch({ channel: "chrome" }); const page = await browser.newPage({ viewport: { width: 1700, height: 1000 } });
+page.on("pageerror", (e) => console.log("ERRO", e.message)); page.on("console", (m) => m.type() === "error" && console.log("console", m.text()));
+await page.goto("http://localhost:8002/"); await page.waitForSelector("#phases tbody tr"); await page.waitForTimeout(1200);
+const by = (p) => page.locator(`[data-path="${p}"]`); const checks = async (o) => console.log(o + ":", (await page.locator("#checks").innerText()).replace(/\n+/g, " | "));
+await page.fill("#author", "Prova"); await by("phases.1.chefDelivery").check(); await by("phases.2.hasAssistant").selectOption("alone"); await by("phases.2.chefDelivery").check(); await by("gamesPerAssistant.Eva").fill("1"); await checks("fases 2 e 3");
+const fases = page.locator("section", { has: page.locator("#phases") }); await fases.screenshot({ path: "/tmp/out/1-fases.png" });
+const todas = page.locator('[aria-label="Todas as fases, Entrega do lado do chef"]'); console.log("todas mista:", await todas.evaluate((n) => n.indeterminate)); await todas.check(); console.log("todas:", await page.locator('[data-path$="chefDelivery"]').evaluateAll((l) => l.map((n) => n.checked).join()));
+const baixar = async () => { const [d] = await Promise.all([page.waitForEvent("download"), page.click("#download")]); return readFileSync(await d.path(), "utf8"); };
+const a = JSON.parse(await baixar()); console.log("arquivo", a.phases.map((f) => f.chefDelivery).join(), "treino", a.training.chefDelivery);
+for (const f of [a.training, ...a.phases]) delete f.chefDelivery; writeFileSync("/tmp/run/antigo.json", JSON.stringify(a, null, 2)); await page.setInputFiles("#open-file", "/tmp/run/antigo.json"); await page.waitForTimeout(400); await checks("arquivo antigo"); console.log("problemas", await page.locator("#file-problems").isVisible(), await page.locator('[data-path$="chefDelivery"]').evaluateAll((l) => l.map((n) => n.checked).join()));
+await browser.close();

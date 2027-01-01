@@ -1,0 +1,17 @@
+# Throwaway: pictures of the page in Chrome. Never merge.
+name: Prova
+on: { push: { branches: [prova/entrega-do-chef] } }
+permissions: { contents: read }
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy: { fail-fast: false, matrix: { roteiro: [tudo] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/run /tmp/out && cp prova/*.mjs /tmp/run; cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
+          (python3 -m http.server 8002 -d $GITHUB_WORKSPACE/site &) 2>/dev/null; sleep 1
+          timeout 4200 node ${{ matrix.roteiro }}.mjs 2>&1 | tee /tmp/out/log.txt
+      - if: always()
+        run: for f in /tmp/out/*; do base64 -w 60000 "$f" | while read -r l; do echo "ARQ $(basename "$f") $l"; done; done
