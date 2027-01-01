@@ -1,0 +1,28 @@
+padrao: [
+  'Ana = 4,6 facilitador [igual a Ana da coleta principal]',
+  'Breno = −0,6 detrator [igual a Breno e Eva da coleta principal]',
+  'Carlos = 1,6 neutro [igual a Carlos da coleta principal]',
+  'Danilo = 3,1 facilitador [igual a Danilo da coleta principal]',
+  'Eva = −0,6 detrator [igual a Breno e Eva da coleta principal]'
+]
+editado: [
+  'Ana = 3 facilitador [entre Carlos e Danilo da coleta principal]',
+  'Breno = −0,6 detrator [igual a Breno e Eva da coleta principal]',
+  'Carlos = 1,6 neutro [igual a Carlos da coleta principal]',
+  'Danilo = 3,1 facilitador [igual a Danilo da coleta principal]',
+  'Eva = −0,6 detrator [igual a Breno e Eva da coleta principal]',
+  'Fábio = 2,4 facilitador [entre Carlos e Danilo da coleta principal]',
+  'Maria Clara = 5,8 facilitador / acima da coleta principal [acima da coleta principal]',
+  'Gabi = −0,9 detrator / abaixo da coleta principal [abaixo da coleta principal]'
+]
+invalido: [
+  'Ana =  []',
+  'Breno = −0,6 detrator [igual a Breno e Eva da coleta principal]',
+  'Carlos = 1,6 neutro [igual a Carlos da coleta principal]',
+  'Danilo = 3,1 facilitador [igual a Danilo da coleta principal]',
+  'Eva = −0,6 detrator [igual a Breno e Eva da coleta principal]',
+  'Fábio = 2,4 facilitador [entre Carlos e Danilo da coleta principal]',
+  'Maria Clara = 5,8 facilitador / acima da coleta principal [acima da coleta principal]',
+  'Gabi = −0,9 detrator / abaixo da coleta principal [abaixo da coleta principal]'
+]
+explicacao Perfil = velocidade × chance de não dormir + rosto (feliz 1, confuso 0, bravo −1). A Ana, por exemplo: 4 × 0,9 + 1 = 4,6. A partir de 2,35 é facilitador, até 0,5 é detrator, e entre os dois é neutro. Os riscos da barra são os ajudantes da coleta principal, com os valores de lá: Breno e Eva −0,6, Carlos 1,6, Danilo 3,1, Ana 4,6. É só para leitura: não vai para o arquivo, e a velocidade trocada em uma fase não entra na conta.
