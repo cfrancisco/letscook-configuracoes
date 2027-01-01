@@ -137,23 +137,56 @@
 
     <aside aria-label="Resumo da configuração">
       <div class="ticket">
-        <p class="ticket-label">Arquivo</p>
+        <p class="ticket-label">Configuração</p>
         <p class="ticket-name" id="file-name"></p>
         <dl class="summary" id="summary"></dl>
         <div id="checks" aria-live="polite"></div>
-        <button class="button strong wide" type="button" id="download">Baixar o arquivo</button>
-        <div id="next-steps" hidden>
-          <ol>
-            <li>Envie o arquivo a quem cuida do repositório, ou <a id="upload" target="_blank" rel="noopener">coloque na pasta configuracoes</a>.</li>
-            <li>Espere ele aparecer na lista desta página.</li>
-            <li>Experimente com o link de teste. Depois, mande ao participante o link do participante.</li>
-          </ol>
-        </div>
-        <p class="ticket-foot">O arquivo fica público. Não escreva nada sobre participantes.</p>
+        <button class="button strong wide" type="button" id="publish">Publicar</button>
+        <button class="button wide" type="button" id="download">Só baixar o arquivo</button>
+        <p class="ticket-foot">O que você publica fica público. Não escreva nada sobre participantes.</p>
       </div>
       <button class="button quiet" type="button" id="restart">Recomeçar do padrão do jogo</button>
     </aside>
   </div>
-  <div id="toast" role="status" hidden></div>
+
+  <dialog id="publish-dialog" aria-labelledby="publish-title">
+    <form id="publish-form">
+      <h2 id="publish-title">Publicar</h2>
+      <p><b id="publish-name"></b></p>
+      <p>Depois de publicada, ela não muda mais. Para corrigir, publique outra com um número novo.</p>
+      <label class="field">Sua senha de pesquisador
+        <input id="password" type="password" autocomplete="current-password" required autofocus>
+      </label>
+      <p class="hint">É a mesma que você usa para baixar os resultados.</p>
+      <p class="notice" id="publish-error" role="alert" hidden></p>
+      <div class="row">
+        <button class="button" type="button" id="publish-cancel">Cancelar</button>
+        <button class="button strong" id="publish-confirm">Publicar</button>
+      </div>
+    </form>
+
+    <div id="publish-done" hidden>
+      <h2>Publicada!</h2>
+      <p><b id="done-name"></b> já abre no jogo.</p>
+      <div class="link participant">
+        <h3>Para o participante</h3>
+        <p class="address" id="done-link"></p>
+        <div class="row">
+          <button class="button strong" type="button" id="done-copy">Copiar link do participante</button>
+        </div>
+      </div>
+      <div class="link test">
+        <h3>Só para testar</h3>
+        <p class="address" id="done-test-link"></p>
+        <div class="row">
+          <a class="button" id="done-play-test" target="_blank" rel="noopener">Abrir o teste</a>
+          <button class="button" type="button" id="done-copy-test">Copiar link de teste</button>
+        </div>
+      </div>
+      <p class="hint">Os dois continuam no começo desta página, na lista de configurações.</p>
+      <div class="row"><button class="button" type="button" id="done-close">Fechar</button></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" popover="manual"></div>
 </body>
 </html>

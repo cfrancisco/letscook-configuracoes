@@ -162,6 +162,7 @@ input::placeholder { color: #766959; opacity: 1; }
 .button.strong:hover { background: var(--amber-light); transform: rotate(-1deg) scale(1.02); }
 .button:active, .button.strong:active { transform: translateY(2px); }
 .button.wide { width: 100%; min-height: 56px; font-size: 18px; }
+.button.wide + .button.wide { min-height: 46px; margin-top: 10px; font-size: 16px; }
 .button.quiet { width: 100%; margin-top: 14px; }
 .button:disabled, .button.strong:disabled { color: #655849; background: #ece3d5; border-color: #cbbda8; transform: none; cursor: not-allowed; }
 .button.file { position: relative; overflow: hidden; }
@@ -247,12 +248,21 @@ aside { position: sticky; top: 0; max-height: 100vh; padding-bottom: 16px; overf
 .problems button { display: inline; padding: 0; vertical-align: top; text-align: left; background: none; border: 0; cursor: pointer; }
 .problems button:hover { text-decoration: underline; }
 .warnings { margin-top: 12px; }
-#next-steps ol { margin: 14px 0 0; padding-left: 20px; font-size: 15px; }
-#next-steps li { margin-bottom: 6px; }
-#next-steps a { color: var(--rust); font-weight: 700; }
 .ticket-foot { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
 
-#toast { position: fixed; left: 50%; bottom: 24px; z-index: 5; padding: 10px 18px; color: var(--cream); background: var(--night); border-radius: 10px; transform: translateX(-50%); }
+/* Publishing: the password first, then the two links. */
+dialog { width: min(94vw, 560px); max-height: 94vh; padding: 22px 24px 24px; color: var(--ink); background: var(--paper); border: 0; border-top: 12px solid var(--leaf); border-radius: 14px; }
+dialog::backdrop { background: #22302fb3; }
+dialog p { margin: 10px 0 0; }
+dialog .field { margin-top: 16px; }
+dialog input { width: 100%; min-height: 46px; padding: 6px 10px; background: #fff; border: 1.5px solid var(--field); border-radius: 8px; }
+dialog form > .row, dialog #publish-done > .row { justify-content: flex-end; }
+dialog .link { margin-top: 16px; }
+dialog .link.participant { background: #eef5e8; }
+dialog .link.test { --focus: var(--amber); color: var(--cream); background-color: var(--night); }
+dialog .address { overflow-wrap: anywhere; }
+
+#toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; z-index: 5; padding: 10px 18px; color: var(--cream); background: var(--night); border-radius: 10px; transform: translateX(-50%); }
 
 @media (max-width: 1000px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 14px; }
