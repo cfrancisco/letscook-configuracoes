@@ -1,16 +1,24 @@
 import { participantLink, testLink } from "./links.js";
-import { ASSISTANTS, check, describe, LETTUCE_POINTS, nameOf, parse, toCode, toText } from "./protocol.js";
+import { describeOutfit, drawOutfit } from "./outfits.js";
+import {
+  ASSISTANTS, assistantNames, check, describe, LETTUCE_POINTS, MAX_ASSISTANTS, nameOf, nameProblem, parse, toCode, toText,
+} from "./protocol.js";
 import { suggestedChopSeconds } from "./suggestion.js";
 
 const REPOSITORY = "https://github.com/cfrancisco/letscook-configuracoes";
 const FACES = [["Happy", "Feliz"], ["Confused", "Confuso"], ["Angry", "Bravo"]];
+
+// The three ways of a phase, written in hasAssistant and perfectAssistant.
+const HELP = [["with", "com"], ["perfect", "perfeito"], ["alone", "sem"]];
 
 // Columns of the phases table. "path" is relative to the phase; "all" is what the row "Todas" writes.
 const PHASE_COLUMNS = [
   { title: "Termina por", kind: "end" },
   { title: "Duração ou meta", unit: "s ou pontos", path: (phase) => phase.end.type === "score" ? "end.targetScore" : "end.seconds" },
   { title: "Chef", unit: "velocidade", path: () => "chefSpeed" },
-  { title: "Ajudante", unit: "velocidade", path: () => "assistantSpeed", empty: "própria" },
+  { title: "Ajudante", kind: "help", path: () => "hasAssistant" },
+  { title: "Velocidade do ajudante", path: () => "assistantSpeed", empty: "própria", needsAssistant: true },
+  { title: "Passagem aberta", kind: "checkbox", path: () => "openPassage", needsAssistant: true },
   { title: "Novo pedido a cada", unit: "s", path: () => "orders.intervalSeconds" },
   { title: "Pedidos ao mesmo tempo", unit: "1 a 5", path: () => "orders.maxConcurrent" },
   { title: "Expira", kind: "checkbox", path: () => "expiration.enabled" },
@@ -72,6 +80,8 @@ function input(column, path, label) {
   let node;
   if (column.kind === "face") {
     node = element("select", {}, ...FACES.map(([value, text]) => element("option", { value, textContent: text })));
+  } else if (column.kind === "help") {
+    node = element("select", {}, ...HELP.map(([value, text]) => element("option", { value, textContent: text })));
   } else if (column.kind === "end") {
     node = element("select", {}, element("option", { value: "time", textContent: "tempo" }),
       element("option", { value: "score", textContent: "pontos" }));
@@ -87,10 +97,65 @@ function input(column, path, label) {
 }
 
 function buildAssistants() {
+  const names = assistantNames(config);
   $("assistants").replaceChildren(headerRow("Nome", ASSISTANT_COLUMNS), element("tbody", {},
-    ...ASSISTANTS.map((name) => element("tr", {}, element("th", { scope: "row", textContent: name }),
+    ...names.map((name) => element("tr", {}, nameCell(name),
       ...ASSISTANT_COLUMNS.map((column) => element("td", {}, input(column, column.path(name), name + ", " + column.title),
         ...(column.suggestion ? [suggestionButton(name)] : [])))))));
+}
+
+/** The helpers of the game have only the name. A new one also has the outfit and two buttons. */
+function nameCell(name) {
+  const cell = element("th", { scope: "row" }, name);
+  const { outfit } = config.assistants[name];
+  if (!outfit) return cell;
+
+  const picture = element("span", { className: "outfit", role: "img", title: describeOutfit(outfit) });
+  picture.setAttribute("aria-label", describeOutfit(outfit));
+  picture.style.setProperty("--hat", outfit.hat);
+  picture.style.setProperty("--clothes", outfit.clothes);
+  const redraw = element("button", { type: "button", className: "link-button", textContent: "sortear cores" });
+  redraw.setAttribute("aria-label", "Sortear outras cores para " + name);
+  redraw.addEventListener("click", () => {
+    const others = assistantNames(config).filter((other) => other !== name).map((other) => config.assistants[other].outfit);
+    config.assistants[name].outfit = drawOutfit(others, config.assistants[name].outfit);
+    rebuildAssistants();
+    [...document.querySelectorAll("#assistants .link-button")].find((node) => node.ariaLabel === redraw.ariaLabel)?.focus();
+  });
+  const remove = element("button", { type: "button", className: "link-button", textContent: "tirar" });
+  remove.setAttribute("aria-label", "Tirar " + name);
+  remove.addEventListener("click", () => {
+    delete config.assistants[name];
+    delete config.gamesPerAssistant[name];
+    rebuildAssistants();
+    $("new-assistant").focus();
+  });
+  cell.prepend(picture);
+  cell.append(element("span", { className: "name-buttons" }, redraw, remove));
+  return cell;
+}
+
+function rebuildAssistants() {
+  buildAssistants();
+  edited();
+}
+
+function addAssistant(event) {
+  event.preventDefault();
+  const name = $("new-assistant").value.trim().replace(/\s+/g, " ");
+  const names = assistantNames(config);
+  const problem = names.length >= MAX_ASSISTANTS ? "o máximo é " + MAX_ASSISTANTS + " ajudantes" : nameProblem(name, names);
+  $("new-assistant-problem").textContent = problem ? "Não deu para adicionar: " + problem + "." : "";
+  $("new-assistant-problem").hidden = !problem;
+  if (problem) return $("new-assistant").focus();
+
+  // The values of Carlos, the middle one of the five, and no games yet, so that the sum is the same.
+  config.gamesPerAssistant[name] = 0;
+  config.assistants[name] = { ...structuredClone(defaults.assistants.Carlos),
+    outfit: drawOutfit(names.map((other) => config.assistants[other].outfit)) };
+  $("new-assistant").value = "";
+  rebuildAssistants();
+  document.querySelector('[data-path="gamesPerAssistant.' + name + '"]').select();
 }
 
 /** Beside the chopping time: writes the one that goes with the speed, only when it is pressed. */
@@ -113,6 +178,7 @@ function buildPhases() {
       const cell = element("td", {}, input(column, path + "." + field, label + ", " + column.title));
       if (column.needsExpiration) cell.dataset.expiration = path;
       if (column.needsLettuce) cell.firstChild.dataset.lettuce = path;
+      if (column.needsAssistant) cell.firstChild.dataset.assisted = path;
       line.append(cell);
     }
     return line;
@@ -147,15 +213,24 @@ function show(node, value) {
 
 const showNumber = (value) => String(value ?? "").replace(".", ",");
 
+/** "with", "perfect" or "alone". */
+const helpIn = (phase) => !phase.hasAssistant ? "alone" : phase.perfectAssistant ? "perfect" : "with";
+
 function refresh() {
   for (const node of document.querySelectorAll("[data-path]")) {
-    const value = read(config, node.dataset.path);
+    const path = node.dataset.path;
+    const isHelp = path.endsWith(".hasAssistant");
+    const valueIn = (readAt) => isHelp ? helpIn(readAt(path.replace(/\.hasAssistant$/, ""))) : readAt(path);
+    const value = valueIn((at) => read(config, at));
     show(node, value);
-    if (node.closest("table")) node.parentElement.classList.toggle("changed", value !== defaultAt(node.dataset.path));
+    // A new helper has no default to differ from.
+    const isNew = /^(gamesPerAssistant|assistants)\./.test(path) && !ASSISTANTS.includes(path.split(".")[1]);
+    if (node.closest("table")) node.parentElement.classList.toggle("changed", !isNew && value !== valueIn(defaultAt));
   }
   for (const node of document.querySelectorAll("[data-all]")) {
     const column = PHASE_COLUMNS[node.dataset.all];
-    const values = config.phases.map((phase) => column.kind === "end" ? phase.end.type : read(phase, column.path(phase)));
+    const values = config.phases.map((phase) => column.kind === "end" ? phase.end.type
+      : column.kind === "help" ? helpIn(phase) : read(phase, column.path(phase)));
     // 60 seconds and 60 points are not the same thing.
     const same = values.every((value) => value === values[0]) &&
       (column.kind === "end" || new Set(config.phases.map((phase) => column.path(phase))).size === 1);
@@ -177,9 +252,18 @@ function refresh() {
   for (const node of document.querySelectorAll("[data-lettuce]")) {
     node.disabled = read(config, node.dataset.lettuce).lettuce !== true;
   }
-  for (const node of document.querySelectorAll("[data-all]")) {
-    if (PHASE_COLUMNS[node.dataset.all].needsLettuce) node.disabled = !config.phases.some((phase) => phase.lettuce);
+  // Without a helper, the passage is always open and there is no speed to set.
+  for (const node of document.querySelectorAll("[data-assisted]")) {
+    const phase = read(config, node.dataset.assisted);
+    node.disabled = !phase.hasAssistant;
+    if ("number" in node.dataset) node.placeholder = { with: "própria", perfect: "4", alone: "" }[helpIn(phase)];
   }
+  for (const node of document.querySelectorAll("[data-all]")) {
+    const column = PHASE_COLUMNS[node.dataset.all];
+    if (column.needsLettuce) node.disabled = !config.phases.some((phase) => phase.lettuce);
+    if (column.needsAssistant) node.disabled = !config.phases.some((phase) => phase.hasAssistant);
+  }
+  $("add-assistant").disabled = assistantNames(config).length >= MAX_ASSISTANTS;
   $("panel-size").disabled = config.lastDeliveriesPanel.enabled !== true;
   if ($("phase-count") !== document.activeElement) $("phase-count").value = config.phases.length;
   refreshTicket();
@@ -207,11 +291,12 @@ function refreshTicket() {
   const byTime = [config.training, ...config.phases].filter((phase) => phase.end.type === "time");
   const byScore = config.phases.length + 1 - byTime.length;
   const seconds = byTime.reduce((total, phase) => total + (Number(phase.end.seconds) || 0), 0);
-  const games = ASSISTANTS.reduce((total, assistant) => total + (Number(config.gamesPerAssistant[assistant]) || 0), 0);
+  const alone = config.phases.filter((phase) => !phase.hasAssistant).length;
+  const games = assistantNames(config).reduce((total, assistant) => total + (Number(config.gamesPerAssistant[assistant]) || 0), 0);
   $("summary").replaceChildren(...[
-    ["Fases", "treino + " + config.phases.length],
+    ["Fases", "treino + " + config.phases.length + (alone ? ", " + alone + " sem ajudante" : "")],
     ["Tempo jogando", duration(seconds) + (byScore ? " + " + byScore + " por pontos" : "")],
-    ["Jogos", games + " de " + config.phases.length],
+    ["Jogos", games + " de " + (config.phases.length - alone)],
   ].flatMap(([term, text]) => [element("dt", { textContent: term }), element("dd", { textContent: text })]));
 
   const list = (className, title, items) => items.length
@@ -274,6 +359,16 @@ function setEndType(phase, type) {
     : { type, seconds: defaults.phases[0].end.seconds };
 }
 
+/** A phase that had no helper goes back to the closed passage of the game. */
+function setHelp(phase, help) {
+  if (help === "alone") {
+    Object.assign(phase, { hasAssistant: false, perfectAssistant: false, openPassage: true, assistantSpeed: null });
+    return;
+  }
+  if (!phase.hasAssistant) phase.openPassage = false;
+  Object.assign(phase, { hasAssistant: true, perfectAssistant: help === "perfect" });
+}
+
 /** The points go in the file only with the lettuce on. */
 function setLettuce(phase, on) {
   phase.lettuce = on;
@@ -301,6 +396,8 @@ function onEdit(event) {
     const value = valueOf(node);
     config.phases.forEach((phase, i) => {
       if (column.kind === "end") setEndType(phase, value);
+      else if (column.kind === "help") setHelp(phase, value);
+      else if (column.needsAssistant && !phase.hasAssistant) return;
       else if (column.path(phase) === "lettuce") setLettuce(phase, value);
       else if (column.needsLettuce && !phase.lettuce) return;
       else write("phases." + i + "." + column.path(phase), value);
@@ -309,6 +406,8 @@ function onEdit(event) {
   } else if (node.dataset.path?.endsWith("end.type")) {
     setEndType(read(config, node.dataset.path.replace(/\.end\.type$/, "")), node.value);
     rebuildPhases('[data-path="' + node.dataset.path + '"]');
+  } else if (node.dataset.path?.endsWith(".hasAssistant")) {
+    setHelp(read(config, node.dataset.path.replace(/\.hasAssistant$/, "")), node.value);
   } else if (node.dataset.path?.endsWith(".lettuce")) {
     setLettuce(read(config, node.dataset.path.replace(/\.lettuce$/, "")), node.checked);
   } else if (node.dataset.path) {
@@ -339,6 +438,7 @@ function edit(source, { author = "", version = 1 } = {}) {
   $("file-problems").hidden = true;
   $("next-steps").hidden = true;
   changed = false;
+  buildAssistants();
   buildPhases();
   refresh();
 }
@@ -403,6 +503,7 @@ function toast(text) {
 
 function connect() {
   document.addEventListener("input", onEdit);
+  $("new-assistant-form").addEventListener("submit", addAssistant);
   $("published").addEventListener("change", showLinks);
   $("upload").href = REPOSITORY + "/upload/master/configuracoes";
 
@@ -464,7 +565,6 @@ async function start() {
     $("download").disabled = true;
     return;
   }
-  buildAssistants();
   edit(defaults);
   await loadPublished();
   refresh();

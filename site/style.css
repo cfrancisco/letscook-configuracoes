@@ -193,6 +193,14 @@ td.unused:not(.changed) input[type="text"] { color: #766959; }
 [aria-invalid="true"] { border-color: var(--tomato) !important; background: var(--tomato-pale) !important; }
 input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--tomato); outline-offset: 2px; }
 
+/* A new helper: the two colors that were drawn, as a little chef. */
+.outfit { position: relative; display: inline-block; width: 20px; height: 26px; margin: 6px 8px 6px 0; vertical-align: middle; }
+.outfit::before, .outfit::after { content: ""; position: absolute; border: 1.5px solid var(--ink); }
+.outfit::before { inset: 0 0 13px; background: var(--hat); border-radius: 9px 9px 3px 3px; }
+.outfit::after { inset: 13px 1px 0; background: var(--clothes); border-radius: 3px 3px 6px 6px; }
+.name-buttons { display: block; }
+.link-button { padding: 2px 10px 6px 0; font-size: 14px; color: var(--rust); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+
 details { margin-top: 14px; }
 summary { width: fit-content; font-weight: 700; color: var(--rust); cursor: pointer; }
 details dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 10px 0 0; font-size: 15px; }
