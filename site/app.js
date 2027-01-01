@@ -1,16 +1,25 @@
 import { participantLink, testLink } from "./links.js";
-import { ASSISTANTS, check, describe, nameOf, parse, toCode, toText } from "./protocol.js";
+import { describeOutfit, drawOutfit } from "./outfits.js";
+import { explainProfile, profileOf, SCALE, showScore } from "./profile.js";
+import {
+  ASSISTANTS, assistantNames, check, describe, LETTUCE_POINTS, MAX_ASSISTANTS, nameOf, nameProblem, parse, toCode, toText,
+} from "./protocol.js";
+import { fromName, listPublished, publish, readPublished } from "./server.js";
 import { suggestedChopSeconds } from "./suggestion.js";
 
-const REPOSITORY = "https://github.com/cfrancisco/letscook-configuracoes";
 const FACES = [["Happy", "Feliz"], ["Confused", "Confuso"], ["Angry", "Bravo"]];
+
+// The three ways of a phase, written in hasAssistant and perfectAssistant.
+const HELP = [["with", "com"], ["perfect", "perfeito"], ["alone", "sem"]];
 
 // Columns of the phases table. "path" is relative to the phase; "all" is what the row "Todas" writes.
 const PHASE_COLUMNS = [
   { title: "Termina por", kind: "end" },
   { title: "Duração ou meta", unit: "s ou pontos", path: (phase) => phase.end.type === "score" ? "end.targetScore" : "end.seconds" },
   { title: "Chef", unit: "velocidade", path: () => "chefSpeed" },
-  { title: "Ajudante", unit: "velocidade", path: () => "assistantSpeed", empty: "própria" },
+  { title: "Ajudante", kind: "help", path: () => "hasAssistant" },
+  { title: "Velocidade do ajudante", path: () => "assistantSpeed", empty: "própria", needsAssistant: true },
+  { title: "Passagem aberta", kind: "checkbox", path: () => "openPassage", needsAssistant: true },
   { title: "Novo pedido a cada", unit: "s", path: () => "orders.intervalSeconds" },
   { title: "Pedidos ao mesmo tempo", unit: "1 a 5", path: () => "orders.maxConcurrent" },
   { title: "Expira", kind: "checkbox", path: () => "expiration.enabled" },
@@ -18,6 +27,8 @@ const PHASE_COLUMNS = [
   { title: "Perde", unit: "pontos", path: () => "expiration.penalty", needsExpiration: true },
   { title: "Pontos por prato", path: () => "pointsPerPlate" },
   { title: "Bônus de rapidez", kind: "checkbox", path: () => "speedBonus", needsExpiration: true },
+  { title: "Alface", kind: "checkbox", path: () => "lettuce" },
+  { title: "Pontos da alface", path: () => "lettucePoints", needsLettuce: true },
 ];
 const ASSISTANT_COLUMNS = [
   { title: "Jogos", unit: "vezes que pode ser escolhido", path: (name) => "gamesPerAssistant." + name },
@@ -31,7 +42,7 @@ const $ = (id) => document.getElementById(id);
 let defaults;           // the game's own configuration, read once
 let config;             // what is being edited; may hold invalid values while typing
 let published = [];     // [{ name, studyCode, configVersion }]
-let changed = false;    // edited since the last download
+let changed = false;    // edited since it was last published or downloaded
 
 // ---------------------------------------------------------------------------
 // Paths like "phases.0.end.seconds"
@@ -70,6 +81,8 @@ function input(column, path, label) {
   let node;
   if (column.kind === "face") {
     node = element("select", {}, ...FACES.map(([value, text]) => element("option", { value, textContent: text })));
+  } else if (column.kind === "help") {
+    node = element("select", {}, ...HELP.map(([value, text]) => element("option", { value, textContent: text })));
   } else if (column.kind === "end") {
     node = element("select", {}, element("option", { value: "time", textContent: "tempo" }),
       element("option", { value: "score", textContent: "pontos" }));
@@ -85,10 +98,81 @@ function input(column, path, label) {
 }
 
 function buildAssistants() {
-  $("assistants").replaceChildren(headerRow("Nome", ASSISTANT_COLUMNS), element("tbody", {},
-    ...ASSISTANTS.map((name) => element("tr", {}, element("th", { scope: "row", textContent: name }),
+  const names = assistantNames(config);
+  $("assistants").replaceChildren(headerRow("Nome", [...ASSISTANT_COLUMNS, { title: "Perfil", unit: "calculado" }]), element("tbody", {},
+    ...names.map((name) => element("tr", {}, nameCell(name),
       ...ASSISTANT_COLUMNS.map((column) => element("td", {}, input(column, column.path(name), name + ", " + column.title),
-        ...(column.suggestion ? [suggestionButton(name)] : [])))))));
+        ...(column.suggestion ? [suggestionButton(name)] : []))), profileCell(name)))));
+}
+
+/** Only to read: where the helper stands among the ones of the main data collection. */
+function profileCell(name) {
+  const bar = element("span", { className: "profile-bar" },
+    ...SCALE.marks.map((mark) => {
+      const line = element("i", { title: mark.name });
+      line.style.left = mark.percent + "%";
+      return line;
+    }), element("b"));
+  bar.style.setProperty("--detractor", SCALE.detractorEnd + "%");
+  bar.style.setProperty("--facilitator", SCALE.facilitatorStart + "%");
+  bar.setAttribute("role", "img");
+  const cell = element("td", { className: "profile" }, element("span", { className: "profile-text" }), bar, element("small"));
+  cell.dataset.profile = name;
+  return cell;
+}
+
+/** The helpers of the game have only the name. A new one also has the outfit and two buttons. */
+function nameCell(name) {
+  const cell = element("th", { scope: "row" }, name);
+  const { outfit } = config.assistants[name];
+  if (!outfit) return cell;
+
+  const picture = element("span", { className: "outfit", role: "img", title: describeOutfit(outfit) });
+  picture.setAttribute("aria-label", describeOutfit(outfit));
+  picture.style.setProperty("--hat", outfit.hat);
+  picture.style.setProperty("--clothes", outfit.clothes);
+  const redraw = element("button", { type: "button", className: "link-button", textContent: "sortear cores" });
+  redraw.setAttribute("aria-label", "Sortear outras cores para " + name);
+  redraw.addEventListener("click", () => {
+    const others = assistantNames(config).filter((other) => other !== name).map((other) => config.assistants[other].outfit);
+    config.assistants[name].outfit = drawOutfit(others, config.assistants[name].outfit);
+    rebuildAssistants();
+    [...document.querySelectorAll("#assistants .link-button")].find((node) => node.ariaLabel === redraw.ariaLabel)?.focus();
+  });
+  const remove = element("button", { type: "button", className: "link-button", textContent: "tirar" });
+  remove.setAttribute("aria-label", "Tirar " + name);
+  remove.addEventListener("click", () => {
+    delete config.assistants[name];
+    delete config.gamesPerAssistant[name];
+    rebuildAssistants();
+    $("new-assistant").focus();
+  });
+  cell.prepend(picture);
+  cell.append(element("span", { className: "name-buttons" }, redraw, remove));
+  return cell;
+}
+
+function rebuildAssistants() {
+  buildAssistants();
+  edited();
+}
+
+function addAssistant(event) {
+  event.preventDefault();
+  const name = $("new-assistant").value.trim().replace(/\s+/g, " ");
+  const names = assistantNames(config);
+  const problem = names.length >= MAX_ASSISTANTS ? "o máximo é " + MAX_ASSISTANTS + " ajudantes" : nameProblem(name, names);
+  $("new-assistant-problem").textContent = problem ? "Não deu para adicionar: " + problem + "." : "";
+  $("new-assistant-problem").hidden = !problem;
+  if (problem) return $("new-assistant").focus();
+
+  // The values of Carlos, the middle one of the five, and no games yet, so that the sum is the same.
+  config.gamesPerAssistant[name] = 0;
+  config.assistants[name] = { ...structuredClone(defaults.assistants.Carlos),
+    outfit: drawOutfit(names.map((other) => config.assistants[other].outfit)) };
+  $("new-assistant").value = "";
+  rebuildAssistants();
+  document.querySelector('[data-path="gamesPerAssistant.' + name + '"]').select();
 }
 
 /** Beside the chopping time: writes the one that goes with the speed, only when it is pressed. */
@@ -110,6 +194,8 @@ function buildPhases() {
       const field = column.kind === "end" ? "end.type" : column.path(phase);
       const cell = element("td", {}, input(column, path + "." + field, label + ", " + column.title));
       if (column.needsExpiration) cell.dataset.expiration = path;
+      if (column.needsLettuce) cell.firstChild.dataset.lettuce = path;
+      if (column.needsAssistant) cell.firstChild.dataset.assisted = path;
       line.append(cell);
     }
     return line;
@@ -122,6 +208,9 @@ function buildPhases() {
     if (node.tagName === "SELECT") node.prepend(element("option", { value: "", textContent: "vários", disabled: true, hidden: true }));
     all.append(element("td", {}, node));
   });
+  // The same two fields of the row "Todas", also among the options of the whole session.
+  $("lettuce").dataset.all = PHASE_COLUMNS.findIndex((column) => column.title === "Alface");
+  $("lettuce-points").dataset.all = PHASE_COLUMNS.findIndex((column) => column.needsLettuce);
   $("phases").replaceChildren(headerRow("Fase", PHASE_COLUMNS), element("tbody", {},
     row("Treino", "training", config.training), all,
     ...config.phases.map((phase, i) => row(String(i + 1), "phases." + i, phase))));
@@ -141,15 +230,24 @@ function show(node, value) {
 
 const showNumber = (value) => String(value ?? "").replace(".", ",");
 
+/** "with", "perfect" or "alone". */
+const helpIn = (phase) => !phase.hasAssistant ? "alone" : phase.perfectAssistant ? "perfect" : "with";
+
 function refresh() {
   for (const node of document.querySelectorAll("[data-path]")) {
-    const value = read(config, node.dataset.path);
+    const path = node.dataset.path;
+    const isHelp = path.endsWith(".hasAssistant");
+    const valueIn = (readAt) => isHelp ? helpIn(readAt(path.replace(/\.hasAssistant$/, ""))) : readAt(path);
+    const value = valueIn((at) => read(config, at));
     show(node, value);
-    if (node.closest("table")) node.parentElement.classList.toggle("changed", value !== defaultAt(node.dataset.path));
+    // A new helper has no default to differ from.
+    const isNew = /^(gamesPerAssistant|assistants)\./.test(path) && !ASSISTANTS.includes(path.split(".")[1]);
+    if (node.closest("table")) node.parentElement.classList.toggle("changed", !isNew && value !== valueIn(defaultAt));
   }
   for (const node of document.querySelectorAll("[data-all]")) {
     const column = PHASE_COLUMNS[node.dataset.all];
-    const values = config.phases.map((phase) => column.kind === "end" ? phase.end.type : read(phase, column.path(phase)));
+    const values = config.phases.map((phase) => column.kind === "end" ? phase.end.type
+      : column.kind === "help" ? helpIn(phase) : read(phase, column.path(phase)));
     // 60 seconds and 60 points are not the same thing.
     const same = values.every((value) => value === values[0]) &&
       (column.kind === "end" || new Set(config.phases.map((phase) => column.path(phase))).size === 1);
@@ -164,9 +262,36 @@ function refresh() {
     node.textContent = "usar " + showNumber(seconds);
     node.setAttribute("aria-label", "Usar " + showNumber(seconds) + " s no corte de " + node.dataset.suggestion + ", conforme a velocidade");
   }
+  for (const cell of document.querySelectorAll("[data-profile]")) {
+    const [text, bar, outside] = cell.children;
+    const profile = profileOf(config.assistants[cell.dataset.profile]);
+    text.textContent = profile ? showScore(profile.score) + " " + profile.group : "";
+    bar.hidden = !profile;
+    bar.setAttribute("aria-label", profile?.place ?? "");
+    bar.title = profile?.place ?? "";
+    bar.style.setProperty("--here", (profile?.percent ?? 0) + "%");
+    outside.textContent = profile?.outside ? profile.place : "";
+  }
   for (const cell of document.querySelectorAll("[data-expiration]")) {
     cell.classList.toggle("unused", read(config, cell.dataset.expiration).expiration.enabled !== true);
   }
+  // Without lettuce its points are not in the file, so there is nothing to fill in.
+  for (const node of document.querySelectorAll("[data-lettuce]")) {
+    node.disabled = read(config, node.dataset.lettuce).lettuce !== true;
+  }
+  // Without a helper, the passage is always open and there is no speed to set.
+  for (const node of document.querySelectorAll("[data-assisted]")) {
+    const phase = read(config, node.dataset.assisted);
+    node.disabled = !phase.hasAssistant;
+    if ("number" in node.dataset) node.placeholder = { with: "própria", perfect: "4", alone: "" }[helpIn(phase)];
+  }
+  for (const node of document.querySelectorAll("[data-all]")) {
+    const column = PHASE_COLUMNS[node.dataset.all];
+    if (column.needsLettuce) node.disabled = !config.phases.some((phase) => phase.lettuce);
+    if (column.needsAssistant) node.disabled = !config.phases.some((phase) => phase.hasAssistant);
+  }
+  $("add-assistant").disabled = assistantNames(config).length >= MAX_ASSISTANTS;
+  $("panel-size").disabled = config.lastDeliveriesPanel.enabled !== true;
   if ($("phase-count") !== document.activeElement) $("phase-count").value = config.phases.length;
   refreshTicket();
 }
@@ -178,9 +303,11 @@ function refreshTicket() {
     problems.push({ path: "configVersion", label: describe("configVersion"), message: "comece do 1; o 0 é o padrão do jogo" });
   }
   const name = config.studyCode ? nameOf(config) : "";
-  $("file-name").textContent = name ? name + ".json" : "sem nome";
-  if (published.some((item) => item.name === name)) {
-    warnings.unshift("Já existe uma configuração publicada com este nome. Use outro número, para não misturar resultados.");
+  $("file-name").textContent = name || "sem nome";
+  const taken = isPublished(name);
+  if (taken) {
+    warnings.unshift("Esta já está publicada e não muda mais. Se você mudar algum valor, ela vira a de número " +
+      nextVersion(config.studyCode) + ".");
   }
 
   for (const node of document.querySelectorAll("[aria-invalid]")) node.removeAttribute("aria-invalid");
@@ -193,11 +320,12 @@ function refreshTicket() {
   const byTime = [config.training, ...config.phases].filter((phase) => phase.end.type === "time");
   const byScore = config.phases.length + 1 - byTime.length;
   const seconds = byTime.reduce((total, phase) => total + (Number(phase.end.seconds) || 0), 0);
-  const games = ASSISTANTS.reduce((total, assistant) => total + (Number(config.gamesPerAssistant[assistant]) || 0), 0);
+  const alone = config.phases.filter((phase) => !phase.hasAssistant).length;
+  const games = assistantNames(config).reduce((total, assistant) => total + (Number(config.gamesPerAssistant[assistant]) || 0), 0);
   $("summary").replaceChildren(...[
-    ["Fases", "treino + " + config.phases.length],
+    ["Fases", "treino + " + config.phases.length + (alone ? ", " + alone + " sem ajudante" : "")],
     ["Tempo jogando", duration(seconds) + (byScore ? " + " + byScore + " por pontos" : "")],
-    ["Jogos", games + " de " + config.phases.length],
+    ["Jogos", games + " de " + (config.phases.length - alone)],
   ].flatMap(([term, text]) => [element("dt", { textContent: term }), element("dd", { textContent: text })]));
 
   const list = (className, title, items) => items.length
@@ -211,6 +339,7 @@ function refreshTicket() {
         return element("li", {}, button);
       })),
     ...list("warnings", "Vale conferir", grouped(warnings).map((text) => element("li", { textContent: text }))));
+  $("publish").disabled = taken || problems.length > 0;
   $("download").disabled = problems.length > 0;
 }
 
@@ -260,11 +389,29 @@ function setEndType(phase, type) {
     : { type, seconds: defaults.phases[0].end.seconds };
 }
 
+/** A phase that had no helper goes back to the closed passage of the game. */
+function setHelp(phase, help) {
+  if (help === "alone") {
+    Object.assign(phase, { hasAssistant: false, perfectAssistant: false, openPassage: true, assistantSpeed: null });
+    return;
+  }
+  if (!phase.hasAssistant) phase.openPassage = false;
+  Object.assign(phase, { hasAssistant: true, perfectAssistant: help === "perfect" });
+}
+
+/** The points go in the file only with the lettuce on. */
+function setLettuce(phase, on) {
+  phase.lettuce = on;
+  if (on) phase.lettucePoints ??= LETTUCE_POINTS;
+  else delete phase.lettucePoints;
+}
+
 function onEdit(event) {
   const node = event.target;
-  if (!config) return;
+  if (!config || node.closest("dialog")) return;
   if (node.id === "author") {
     config.studyCode = toCode(node.value);
+    config.configVersion = nextVersion(config.studyCode);
   } else if (node.id === "phase-count") {
     const count = valueOf(node);
     if (!Number.isInteger(count) || count < 1 || count > 50) return;
@@ -280,12 +427,20 @@ function onEdit(event) {
     const value = valueOf(node);
     config.phases.forEach((phase, i) => {
       if (column.kind === "end") setEndType(phase, value);
+      else if (column.kind === "help") setHelp(phase, value);
+      else if (column.needsAssistant && !phase.hasAssistant) return;
+      else if (column.path(phase) === "lettuce") setLettuce(phase, value);
+      else if (column.needsLettuce && !phase.lettuce) return;
       else write("phases." + i + "." + column.path(phase), value);
     });
     if (column.kind === "end") rebuildPhases('[data-all="' + node.dataset.all + '"]');
   } else if (node.dataset.path?.endsWith("end.type")) {
     setEndType(read(config, node.dataset.path.replace(/\.end\.type$/, "")), node.value);
     rebuildPhases('[data-path="' + node.dataset.path + '"]');
+  } else if (node.dataset.path?.endsWith(".hasAssistant")) {
+    setHelp(read(config, node.dataset.path.replace(/\.hasAssistant$/, "")), node.value);
+  } else if (node.dataset.path?.endsWith(".lettuce")) {
+    setLettuce(read(config, node.dataset.path.replace(/\.lettuce$/, "")), node.checked);
   } else if (node.dataset.path) {
     write(node.dataset.path, valueOf(node));
   } else {
@@ -296,8 +451,13 @@ function onEdit(event) {
 
 function edited() {
   changed = true;
-  $("next-steps").hidden = true;
   refresh();
+}
+
+/** A published configuration never changes: a change in its values is the next number. */
+function leavePublished(event) {
+  const isName = event.target.id === "author" || event.target.dataset.path === "configVersion";
+  if (!isName && isPublished(nameOf(config))) config.configVersion = nextVersion(config.studyCode);
 }
 
 /** The end column changes what the next one writes, so the rows are built again. */
@@ -312,16 +472,18 @@ function edit(source, { author = "", version = 1 } = {}) {
   config.configVersion = version;
   $("author").value = author;
   $("file-problems").hidden = true;
-  $("next-steps").hidden = true;
   changed = false;
+  buildAssistants();
   buildPhases();
   refresh();
 }
 
+const isPublished = (name) => published.some((item) => item.name === name);
+
 const nextVersion = (code) =>
   Math.max(0, ...published.filter((item) => item.studyCode === code).map((item) => item.configVersion)) + 1;
 
-const canDiscard = () => !changed || confirm("Descartar o que você mudou e ainda não baixou?");
+const canDiscard = () => !changed || confirm("Descartar o que você mudou e ainda não publicou?");
 
 // ---------------------------------------------------------------------------
 // Published configurations
@@ -335,13 +497,19 @@ async function fetchJson(address) {
 
 async function loadPublished() {
   try {
-    published = await fetchJson("configuracoes/lista.json");
+    published = await listPublished();
+    $("published-error").hidden = true;
   } catch (error) {
-    console.error("lista.json", error);
+    console.error("lista", error);
     $("published-error").hidden = false;
   }
+  showPublished("");
+}
+
+function showPublished(chosen) {
   $("published").replaceChildren(element("option", { value: "", textContent: "Padrão do jogo" }),
     ...published.map((item) => element("option", { value: item.name, textContent: item.name })));
+  $("published").value = chosen;
   showLinks();
 }
 
@@ -367,31 +535,88 @@ async function copy(link, message) {
 function toast(text) {
   const node = $("toast");
   node.textContent = text;
-  node.hidden = false;
+  // Opened again each time, so that it stays above a dialog that opened after it.
+  node.hidePopover();
+  node.showPopover();
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { node.hidden = true; }, 4000);
+  toast.timer = setTimeout(() => node.hidePopover(), 4000);
+}
+
+// ---------------------------------------------------------------------------
+// Publishing
+// ---------------------------------------------------------------------------
+
+// Kept only while the page is open, so that the second configuration doesn't ask again.
+let password = "";
+
+function openPublish() {
+  $("publish-name").textContent = nameOf(config);
+  $("publish-error").hidden = true;
+  $("password").value = password;
+  $("publish-form").hidden = false;
+  $("publish-done").hidden = true;
+  $("publish-dialog").showModal();
+}
+
+async function confirmPublish(event) {
+  event.preventDefault();
+  const button = $("publish-confirm");
+  button.disabled = true;
+  $("publish-error").hidden = true;
+  try {
+    const name = await publish(toText(config), $("password").value);
+    password = $("password").value;
+    changed = false;
+    if (!isPublished(name)) published.unshift(fromName(name));
+    showPublished(name);
+    refresh();
+    showDone(name);
+  } catch (error) {
+    $("publish-error").textContent = error.message;
+    $("publish-error").hidden = false;
+  }
+  button.disabled = false;
+}
+
+/** Both links, to copy, as soon as it is published. */
+function showDone(name) {
+  $("done-name").textContent = name;
+  $("done-link").textContent = participantLink(name);
+  $("done-test-link").textContent = testLink(name);
+  $("done-play-test").href = testLink(name);
+  $("publish-form").hidden = true;
+  $("publish-done").hidden = false;
+  $("done-copy").focus();
 }
 
 // ---------------------------------------------------------------------------
 // Buttons
 // ---------------------------------------------------------------------------
 
-function connect() {
-  document.addEventListener("input", onEdit);
-  $("published").addEventListener("change", showLinks);
-  $("upload").href = REPOSITORY + "/upload/master/configuracoes";
+const copyParticipant = () => copy(participantLink($("published").value), "Link do participante copiado.");
+const copyTest = () => copy(testLink($("published").value), "Link de teste copiado. Não mande ao participante.");
 
-  $("copy-link").addEventListener("click", () =>
-    copy(participantLink($("published").value), "Link do participante copiado."));
-  $("copy-test-link").addEventListener("click", () =>
-    copy(testLink($("published").value), "Link de teste copiado. Não mande ao participante."));
+function connect() {
+  document.addEventListener("input", (event) => {
+    if (config && event.target.closest("main") && event.target.id !== "new-assistant") leavePublished(event);
+    onEdit(event);
+  });
+  $("profile-hint").textContent = explainProfile();
+  $("new-assistant-form").addEventListener("submit", addAssistant);
+  $("published").addEventListener("change", showLinks);
+  for (const id of ["copy-link", "done-copy"]) $(id).addEventListener("click", copyParticipant);
+  for (const id of ["copy-test-link", "done-copy-test"]) $(id).addEventListener("click", copyTest);
+
+  $("publish").addEventListener("click", openPublish);
+  $("publish-form").addEventListener("submit", confirmPublish);
+  for (const id of ["publish-cancel", "done-close"]) $(id).addEventListener("click", () => $("publish-dialog").close());
 
   $("use-as-base").addEventListener("click", async () => {
     const name = $("published").value;
     if (!canDiscard()) return;
     if (!name) return edit(defaults);
     try {
-      const source = await fetchJson("configuracoes/" + name + ".json");
+      const source = parse(await readPublished(name));
       edit(source, { author: source.studyCode, version: nextVersion(source.studyCode) });
       toast("Valores copiados, com um número novo.");
     } catch (error) {
@@ -421,7 +646,6 @@ function connect() {
     element("a", { href: address, download: nameOf(config) + ".json" }).click();
     setTimeout(() => URL.revokeObjectURL(address), 1000);
     changed = false;
-    $("next-steps").hidden = false;
   });
 
   $("restart").addEventListener("click", () => { if (canDiscard()) edit(defaults); });
@@ -436,10 +660,10 @@ async function start() {
     console.error("padrao.json", error);
     $("file-problems").textContent = "Não consegui carregar os valores padrão. Recarregue a página para tentar de novo.";
     $("file-problems").hidden = false;
+    $("publish").disabled = true;
     $("download").disabled = true;
     return;
   }
-  buildAssistants();
   edit(defaults);
   await loadPublished();
   refresh();

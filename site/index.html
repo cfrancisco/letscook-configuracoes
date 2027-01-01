@@ -69,10 +69,41 @@
 
       <section aria-labelledby="assistants-title">
         <h2 id="assistants-title">Ajudantes</h2>
-        <p class="hint">Valem para a sessão toda. A soma dos jogos precisa ser igual ao número de fases.</p>
+        <p class="hint">Valem para a sessão toda. A soma dos jogos precisa ser igual ao número de fases com ajudante.</p>
         <div class="scroll"><table id="assistants"></table></div>
         <p class="hint">Ao lado do tempo de corte há uma sugestão que combina com a velocidade: 6 dividido por ela, até 4 s.
           Ela só entra se você clicar.</p>
+        <p class="hint" id="profile-hint"></p>
+        <form class="row" id="new-assistant-form">
+          <label class="field grow">Outro ajudante
+            <input id="new-assistant" type="text" autocomplete="off" maxlength="12" placeholder="Nome, até 12 letras">
+          </label>
+          <button class="button" id="add-assistant">Adicionar</button>
+        </form>
+        <p class="hint" id="new-assistant-problem" role="alert" hidden></p>
+        <p class="hint">As cores do chapéu e da roupa são sorteadas agora e ficam no arquivo: todos os participantes veem o
+          mesmo ajudante. São até 10, contando os 5 do jogo.</p>
+      </section>
+
+      <section aria-labelledby="options-title">
+        <h2 id="options-title">Na cozinha</h2>
+        <div class="options">
+          <div class="option">
+            <label class="switch"><input type="checkbox" data-path="lastDeliveriesPanel.enabled"> Painel das últimas entregas</label>
+            <p>Um cartão pequeno mostra quantas foram de cada prato, só com o símbolo e o número.</p>
+            <label class="field inline">Contar as últimas
+              <input id="panel-size" data-path="lastDeliveriesPanel.size" data-number type="text" inputmode="numeric" autocomplete="off"> entregas
+            </label>
+          </div>
+          <div class="option">
+            <label class="switch"><input type="checkbox" id="lettuce"> Alface em todas as fases</label>
+            <p>A caixa fica à direita da panela vermelha. Já sai cortada, não vai à panela, e o prato leva 2.</p>
+            <label class="field inline">Cada prato vale
+              <input id="lettuce-points" data-number type="text" inputmode="numeric" autocomplete="off"> pontos
+            </label>
+          </div>
+        </div>
+        <p class="hint">Para ligar a alface só em algumas fases, ou no treino, use a coluna dela na tabela abaixo.</p>
       </section>
 
       <section aria-labelledby="phases-title">
@@ -91,38 +122,72 @@
             <dt>Termina por</dt><dd>Por tempo, a fase dura o que você definir. Por pontos, ela só acaba quando o participante chega à meta, sem limite de tempo.</dd>
             <dt>Duração ou meta</dt><dd>Segundos, ou pontos. A meta precisa ser múltipla dos pontos por prato.</dd>
             <dt>Chef</dt><dd>Velocidade de caminhada do participante.</dd>
-            <dt>Ajudante</dt><dd>Velocidade do ajudante naquela fase, seja quem for. Vazio, cada um usa a própria.</dd>
+            <dt>Ajudante</dt><dd><b>Com:</b> o participante escolhe um, que usa os valores da tabela de cima. <b>Perfeito:</b> ele também escolhe, mas quem for escolhido nunca dorme e anda na velocidade 4. <b>Sem:</b> ninguém é escolhido nem perde um jogo, e o chef corta e entrega sozinho.</dd>
+            <dt>Velocidade do ajudante</dt><dd>Vale naquela fase, seja quem for. Vazio, cada um usa a própria (o perfeito, 4).</dd>
+            <dt>Passagem aberta</dt><dd>Tira as 2 mesas roxas da esquerda, e o chef passa para o outro lado. Na fase sem ajudante, é sempre aberta.</dd>
             <dt>Novo pedido a cada</dt><dd>Segundos entre um pedido e o seguinte.</dd>
             <dt>Pedidos ao mesmo tempo</dt><dd>Quantos cabem na tela de uma vez, de 1 a 5.</dd>
             <dt>Expira, prazo e perde</dt><dd>Ligado, cada pedido tem um prazo em segundos. Quando ele vence, o participante perde os pontos indicados e o prazo recomeça.</dd>
-            <dt>Pontos por prato</dt><dd>Pontos de cada entrega.</dd>
+            <dt>Pontos por prato</dt><dd>Pontos de cada entrega de sopa.</dd>
             <dt>Bônus de rapidez</dt><dd>Até 6 pontos a mais por entrega rápida. Só funciona com a expiração ligada.</dd>
+            <dt>Alface e pontos da alface</dt><dd>Ligada, 1 em cada 3 pedidos é de alface, em média, e o prato dela vale esses pontos. O ajudante não prepara alface, mas entrega o prato quando recebe o pedido.</dd>
           </dl>
         </details>
-        <p class="hint">Fase sem ajudante, ajudante perfeito, passagem aberta, painel de entregas e alface ainda não
-          existem no jogo, por isso não aparecem aqui.</p>
       </section>
     </main>
 
     <aside aria-label="Resumo da configuração">
       <div class="ticket">
-        <p class="ticket-label">Arquivo</p>
+        <p class="ticket-label">Configuração</p>
         <p class="ticket-name" id="file-name"></p>
         <dl class="summary" id="summary"></dl>
         <div id="checks" aria-live="polite"></div>
-        <button class="button strong wide" type="button" id="download">Baixar o arquivo</button>
-        <div id="next-steps" hidden>
-          <ol>
-            <li>Envie o arquivo a quem cuida do repositório, ou <a id="upload" target="_blank" rel="noopener">coloque na pasta configuracoes</a>.</li>
-            <li>Espere ele aparecer na lista desta página.</li>
-            <li>Experimente com o link de teste. Depois, mande ao participante o link do participante.</li>
-          </ol>
-        </div>
-        <p class="ticket-foot">O arquivo fica público. Não escreva nada sobre participantes.</p>
+        <button class="button strong wide" type="button" id="publish">Publicar</button>
+        <button class="button wide" type="button" id="download">Só baixar o arquivo</button>
+        <p class="ticket-foot">O que você publica fica público. Não escreva nada sobre participantes.</p>
       </div>
       <button class="button quiet" type="button" id="restart">Recomeçar do padrão do jogo</button>
     </aside>
   </div>
-  <div id="toast" role="status" hidden></div>
+
+  <dialog id="publish-dialog" aria-labelledby="publish-title">
+    <form id="publish-form">
+      <h2 id="publish-title">Publicar</h2>
+      <p><b id="publish-name"></b></p>
+      <p>Depois de publicada, ela não muda mais. Para corrigir, publique outra com um número novo.</p>
+      <label class="field">Sua senha de pesquisador
+        <input id="password" type="password" autocomplete="current-password" required autofocus>
+      </label>
+      <p class="hint">É a mesma que você usa para baixar os resultados.</p>
+      <p class="notice" id="publish-error" role="alert" hidden></p>
+      <div class="row">
+        <button class="button" type="button" id="publish-cancel">Cancelar</button>
+        <button class="button strong" id="publish-confirm">Publicar</button>
+      </div>
+    </form>
+
+    <div id="publish-done" hidden>
+      <h2>Publicada!</h2>
+      <p><b id="done-name"></b> já abre no jogo.</p>
+      <div class="link participant">
+        <h3>Para o participante</h3>
+        <p class="address" id="done-link"></p>
+        <div class="row">
+          <button class="button strong" type="button" id="done-copy">Copiar link do participante</button>
+        </div>
+      </div>
+      <div class="link test">
+        <h3>Só para testar</h3>
+        <p class="address" id="done-test-link"></p>
+        <div class="row">
+          <a class="button" id="done-play-test" target="_blank" rel="noopener">Abrir o teste</a>
+          <button class="button" type="button" id="done-copy-test">Copiar link de teste</button>
+        </div>
+      </div>
+      <p class="hint">Os dois continuam no começo desta página, na lista de configurações.</p>
+      <div class="row"><button class="button" type="button" id="done-close">Fechar</button></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" popover="manual"></div>
 </body>
 </html>
