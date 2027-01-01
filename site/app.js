@@ -91,7 +91,7 @@ function buildAssistants() {
         ...(column.suggestion ? [suggestionButton(name)] : [])))))));
 }
 
-/** Under the chopping time: writes the one that goes with the speed, only when it is pressed. */
+/** Beside the chopping time: writes the one that goes with the speed, only when it is pressed. */
 function suggestionButton(name) {
   const node = element("button", { type: "button", className: "suggestion" });
   node.dataset.suggestion = name;
@@ -160,8 +160,7 @@ function refresh() {
   for (const node of document.querySelectorAll("[data-suggestion]")) {
     const { speed, chopSeconds } = config.assistants[node.dataset.suggestion];
     const seconds = suggestedChopSeconds(speed);
-    // Hidden but still there, so that the rows keep their height.
-    node.style.visibility = seconds === null || seconds === chopSeconds ? "hidden" : "";
+    node.hidden = seconds === null || seconds === chopSeconds;
     node.textContent = "usar " + showNumber(seconds);
     node.setAttribute("aria-label", "Usar " + showNumber(seconds) + " s no corte de " + node.dataset.suggestion + ", conforme a velocidade");
   }
