@@ -1,0 +1,18 @@
+# Throwaway: plays the published game in Chrome. Never merge.
+name: Prova
+on: { push: { branches: [prova/jogar] } }
+permissions: { contents: write }
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/run /tmp/out && cp prova/* /tmp/run 2>/dev/null; cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
+          timeout 2400 node prova.mjs 2>&1 | tee /tmp/out/log.txt
+      - if: always()
+        run: |
+          rm -rf prova/fotos; mkdir -p prova/fotos && cp /tmp/out/* prova/fotos/ && git add -f prova/fotos
+          git -c user.name=prova -c user.email=prova@users.noreply.github.com commit -qm "Fotos da prova [skip ci]"
+          git push origin HEAD:${GITHUB_REF_NAME}
