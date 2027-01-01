@@ -1,0 +1,32 @@
+participante https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1
+teste https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1&teste=1
+participante console: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/LetsCook.framework.js.unityweb" file.
+teste console: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/LetsCook.framework.js.unityweb" file.
+participante console: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/LetsCook.wasm.unityweb" file.
+teste console: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/LetsCook.wasm.unityweb" file.
+participante console: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/LetsCook.data.unityweb" file.
+teste console: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/LetsCook.data.unityweb" file.
+participante console: [UnityMemory] Configuration Parameters - Can be set up in boot.config
+
+teste console: [UnityMemory] Configuration Parameters - Can be set up in boot.config
+
+participante console: Initialize engine version: 6000.6.6f1 (d20c9ac777da)
+
+participante console: Version:  OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))
+
+teste console: Initialize engine version: 6000.6.6f1 (d20c9ac777da)
+
+participante console: [Physics::Module] SDK Version: 4.1.2
+
+participante console: [Physics::Module] Integration Version: 1.0.0
+
+teste console: Version:  OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))
+
+teste console: [Physics::Module] SDK Version: 4.1.2
+
+teste console: [Physics::Module] Integration Version: 1.0.0
+
+participante console: [Protocol] Study exemplo, version 1 (configuracao-exemplo-1), 2 phases.
+
+teste console: [Protocol] Study exemplo, version 1 (configuracao-exemplo-1), 2 phases.
+
