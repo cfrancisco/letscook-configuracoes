@@ -54,6 +54,7 @@ export function describe(path) {
   if (first === "gamesPerAssistant") return rest ? rest + ", jogos" : "Jogos por ajudante";
   if (first === "assistants" && others.length === 2) return others[0] + ", " + (ASSISTANT_LABELS[others[1]] ?? others[1]);
   if (path === "lastDeliveriesPanel.size") return "Painel das últimas entregas, quantas";
+  if (path === "questionnaireUrl") return "Link do questionário";
   if (path === "studyCode") return "Nome da configuração";
   if (path === "configVersion") return "Número da configuração";
   return path;
@@ -124,6 +125,8 @@ export function check(config) {
   games.finish();
   assistants.finish();
 
+  if (Object.hasOwn(config, "questionnaireUrl")) checkQuestionnaire(config.questionnaireUrl, root);
+
   const panel = root.object("lastDeliveriesPanel");
   panel.boolean("enabled");
   panel.integer("size", 1);
@@ -158,6 +161,17 @@ export function check(config) {
     if (config.gamesPerAssistant[name] === 0) warnings.push(name + " tem 0 jogos, então não pode ser escolhido.");
   }
   return { problems, warnings };
+}
+
+/** Optional. The game changes the two words into the code and the start of each session. */
+function checkQuestionnaire(url, root) {
+  root.skip("questionnaireUrl");
+  const text = typeof url === "string" ? url : "";
+  if (!/^https:\/\/docs\.google\.com\/forms\/[^\s#]+$/.test(text)) {
+    root.problem("questionnaireUrl", "precisa ser o link preenchido do Google Forms, que começa com https://docs.google.com/forms/");
+  } else if (!/=CODIGO(&|$)/.test(text) || !/=INICIO(&|$)/.test(text)) {
+    root.problem("questionnaireUrl", "falta escrever CODIGO e INICIO nas duas respostas, antes de copiar o link");
+  }
 }
 
 function checkPhase(phase, path, warnings) {

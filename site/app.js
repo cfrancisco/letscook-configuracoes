@@ -292,6 +292,7 @@ function refresh() {
   }
   $("add-assistant").disabled = assistantNames(config).length >= MAX_ASSISTANTS;
   $("panel-size").disabled = config.lastDeliveriesPanel.enabled !== true;
+  if ($("questionnaire") !== document.activeElement) $("questionnaire").value = config.questionnaireUrl ?? "";
   if ($("phase-count") !== document.activeElement) $("phase-count").value = config.phases.length;
   refreshTicket();
 }
@@ -356,6 +357,7 @@ function grouped(warnings) {
 
 function fieldOf(path) {
   if (path === "studyCode") return $("author");
+  if (path === "questionnaireUrl") return $("questionnaire");
   if (path === "gamesPerAssistant") path = "gamesPerAssistant.Ana";
   if (path === "phases") return $("phase-count");
   return document.querySelector('[data-path="' + path + '"]');
@@ -412,6 +414,10 @@ function onEdit(event) {
   if (node.id === "author") {
     config.studyCode = toCode(node.value);
     config.configVersion = nextVersion(config.studyCode);
+  } else if (node.id === "questionnaire") {
+    // Without a link the field isn't in the file, and the game shows no button.
+    if (node.value.trim()) config.questionnaireUrl = node.value.trim();
+    else delete config.questionnaireUrl;
   } else if (node.id === "phase-count") {
     const count = valueOf(node);
     if (!Number.isInteger(count) || count < 1 || count > 50) return;

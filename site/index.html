@@ -106,6 +106,26 @@
         <p class="hint">Para ligar a alface só em algumas fases, ou no treino, use a coluna dela na tabela abaixo.</p>
       </section>
 
+      <section aria-labelledby="questionnaire-title">
+        <h2 id="questionnaire-title">Questionário</h2>
+        <div class="row">
+          <label class="field grow">Link preenchido do Google Forms, se houver
+            <input id="questionnaire" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/forms/…">
+          </label>
+        </div>
+        <p class="hint">No fim do jogo aparece um botão que abre este questionário, já com o código do participante e a
+          hora em que ele começou. É isso que liga as respostas à sessão certa.</p>
+        <details>
+          <summary>Como criar o link</summary>
+          <ol>
+            <li>No Google Forms, crie duas perguntas de resposta curta: uma para o código e outra para a hora de início.</li>
+            <li>No menu do formulário, abra a opção que cria um link já preenchido.</li>
+            <li>Escreva <b>CODIGO</b> na primeira e <b>INICIO</b> na segunda, assim mesmo, sem acento e em maiúsculas.</li>
+            <li>Copie o link que o Google mostra e cole aqui.</li>
+          </ol>
+        </details>
+      </section>
+
       <section aria-labelledby="phases-title">
         <div class="heading">
           <h2 id="phases-title">Fases</h2>
