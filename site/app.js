@@ -254,7 +254,9 @@ function refresh() {
   }
   // Without a helper, the passage is always open and there is no speed to set.
   for (const node of document.querySelectorAll("[data-assisted]")) {
-    node.disabled = !read(config, node.dataset.assisted).hasAssistant;
+    const phase = read(config, node.dataset.assisted);
+    node.disabled = !phase.hasAssistant;
+    if ("number" in node.dataset) node.placeholder = { with: "própria", perfect: "4", alone: "" }[helpIn(phase)];
   }
   for (const node of document.querySelectorAll("[data-all]")) {
     const column = PHASE_COLUMNS[node.dataset.all];
