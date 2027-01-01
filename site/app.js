@@ -4,9 +4,9 @@ import { explainProfile, profileOf, SCALE, showScore } from "./profile.js";
 import {
   ASSISTANTS, assistantNames, check, describe, LETTUCE_POINTS, MAX_ASSISTANTS, nameOf, nameProblem, parse, toCode, toText,
 } from "./protocol.js";
+import { fromName, listPublished, publish, readPublished } from "./server.js";
 import { suggestedChopSeconds } from "./suggestion.js";
 
-const REPOSITORY = "https://github.com/cfrancisco/letscook-configuracoes";
 const FACES = [["Happy", "Feliz"], ["Confused", "Confuso"], ["Angry", "Bravo"]];
 
 // The three ways of a phase, written in hasAssistant and perfectAssistant.
@@ -42,7 +42,7 @@ const $ = (id) => document.getElementById(id);
 let defaults;           // the game's own configuration, read once
 let config;             // what is being edited; may hold invalid values while typing
 let published = [];     // [{ name, studyCode, configVersion }]
-let changed = false;    // edited since the last download
+let changed = false;    // edited since it was last published or downloaded
 
 // ---------------------------------------------------------------------------
 // Paths like "phases.0.end.seconds"
@@ -303,9 +303,11 @@ function refreshTicket() {
     problems.push({ path: "configVersion", label: describe("configVersion"), message: "comece do 1; o 0 é o padrão do jogo" });
   }
   const name = config.studyCode ? nameOf(config) : "";
-  $("file-name").textContent = name ? name + ".json" : "sem nome";
-  if (published.some((item) => item.name === name)) {
-    warnings.unshift("Já existe uma configuração publicada com este nome. Use outro número, para não misturar resultados.");
+  $("file-name").textContent = name || "sem nome";
+  const taken = isPublished(name);
+  if (taken) {
+    warnings.unshift("Esta já está publicada e não muda mais. Se você mudar algum valor, ela vira a de número " +
+      nextVersion(config.studyCode) + ".");
   }
 
   for (const node of document.querySelectorAll("[aria-invalid]")) node.removeAttribute("aria-invalid");
@@ -337,6 +339,7 @@ function refreshTicket() {
         return element("li", {}, button);
       })),
     ...list("warnings", "Vale conferir", grouped(warnings).map((text) => element("li", { textContent: text }))));
+  $("publish").disabled = taken || problems.length > 0;
   $("download").disabled = problems.length > 0;
 }
 
@@ -405,9 +408,10 @@ function setLettuce(phase, on) {
 
 function onEdit(event) {
   const node = event.target;
-  if (!config) return;
+  if (!config || node.closest("dialog")) return;
   if (node.id === "author") {
     config.studyCode = toCode(node.value);
+    config.configVersion = nextVersion(config.studyCode);
   } else if (node.id === "phase-count") {
     const count = valueOf(node);
     if (!Number.isInteger(count) || count < 1 || count > 50) return;
@@ -447,8 +451,13 @@ function onEdit(event) {
 
 function edited() {
   changed = true;
-  $("next-steps").hidden = true;
   refresh();
+}
+
+/** A published configuration never changes: a change in its values is the next number. */
+function leavePublished(event) {
+  const isName = event.target.id === "author" || event.target.dataset.path === "configVersion";
+  if (!isName && isPublished(nameOf(config))) config.configVersion = nextVersion(config.studyCode);
 }
 
 /** The end column changes what the next one writes, so the rows are built again. */
@@ -463,17 +472,18 @@ function edit(source, { author = "", version = 1 } = {}) {
   config.configVersion = version;
   $("author").value = author;
   $("file-problems").hidden = true;
-  $("next-steps").hidden = true;
   changed = false;
   buildAssistants();
   buildPhases();
   refresh();
 }
 
+const isPublished = (name) => published.some((item) => item.name === name);
+
 const nextVersion = (code) =>
   Math.max(0, ...published.filter((item) => item.studyCode === code).map((item) => item.configVersion)) + 1;
 
-const canDiscard = () => !changed || confirm("Descartar o que você mudou e ainda não baixou?");
+const canDiscard = () => !changed || confirm("Descartar o que você mudou e ainda não publicou?");
 
 // ---------------------------------------------------------------------------
 // Published configurations
@@ -487,13 +497,19 @@ async function fetchJson(address) {
 
 async function loadPublished() {
   try {
-    published = await fetchJson("configuracoes/lista.json");
+    published = await listPublished();
+    $("published-error").hidden = true;
   } catch (error) {
-    console.error("lista.json", error);
+    console.error("lista", error);
     $("published-error").hidden = false;
   }
+  showPublished("");
+}
+
+function showPublished(chosen) {
   $("published").replaceChildren(element("option", { value: "", textContent: "Padrão do jogo" }),
     ...published.map((item) => element("option", { value: item.name, textContent: item.name })));
+  $("published").value = chosen;
   showLinks();
 }
 
@@ -519,33 +535,88 @@ async function copy(link, message) {
 function toast(text) {
   const node = $("toast");
   node.textContent = text;
-  node.hidden = false;
+  // Opened again each time, so that it stays above a dialog that opened after it.
+  node.hidePopover();
+  node.showPopover();
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { node.hidden = true; }, 4000);
+  toast.timer = setTimeout(() => node.hidePopover(), 4000);
+}
+
+// ---------------------------------------------------------------------------
+// Publishing
+// ---------------------------------------------------------------------------
+
+// Kept only while the page is open, so that the second configuration doesn't ask again.
+let password = "";
+
+function openPublish() {
+  $("publish-name").textContent = nameOf(config);
+  $("publish-error").hidden = true;
+  $("password").value = password;
+  $("publish-form").hidden = false;
+  $("publish-done").hidden = true;
+  $("publish-dialog").showModal();
+}
+
+async function confirmPublish(event) {
+  event.preventDefault();
+  const button = $("publish-confirm");
+  button.disabled = true;
+  $("publish-error").hidden = true;
+  try {
+    const name = await publish(toText(config), $("password").value);
+    password = $("password").value;
+    changed = false;
+    if (!isPublished(name)) published.unshift(fromName(name));
+    showPublished(name);
+    refresh();
+    showDone(name);
+  } catch (error) {
+    $("publish-error").textContent = error.message;
+    $("publish-error").hidden = false;
+  }
+  button.disabled = false;
+}
+
+/** Both links, to copy, as soon as it is published. */
+function showDone(name) {
+  $("done-name").textContent = name;
+  $("done-link").textContent = participantLink(name);
+  $("done-test-link").textContent = testLink(name);
+  $("done-play-test").href = testLink(name);
+  $("publish-form").hidden = true;
+  $("publish-done").hidden = false;
+  $("done-copy").focus();
 }
 
 // ---------------------------------------------------------------------------
 // Buttons
 // ---------------------------------------------------------------------------
 
+const copyParticipant = () => copy(participantLink($("published").value), "Link do participante copiado.");
+const copyTest = () => copy(testLink($("published").value), "Link de teste copiado. Não mande ao participante.");
+
 function connect() {
-  document.addEventListener("input", onEdit);
+  document.addEventListener("input", (event) => {
+    if (config && event.target.closest("main") && event.target.id !== "new-assistant") leavePublished(event);
+    onEdit(event);
+  });
   $("profile-hint").textContent = explainProfile();
   $("new-assistant-form").addEventListener("submit", addAssistant);
   $("published").addEventListener("change", showLinks);
-  $("upload").href = REPOSITORY + "/upload/master/configuracoes";
+  for (const id of ["copy-link", "done-copy"]) $(id).addEventListener("click", copyParticipant);
+  for (const id of ["copy-test-link", "done-copy-test"]) $(id).addEventListener("click", copyTest);
 
-  $("copy-link").addEventListener("click", () =>
-    copy(participantLink($("published").value), "Link do participante copiado."));
-  $("copy-test-link").addEventListener("click", () =>
-    copy(testLink($("published").value), "Link de teste copiado. Não mande ao participante."));
+  $("publish").addEventListener("click", openPublish);
+  $("publish-form").addEventListener("submit", confirmPublish);
+  for (const id of ["publish-cancel", "done-close"]) $(id).addEventListener("click", () => $("publish-dialog").close());
 
   $("use-as-base").addEventListener("click", async () => {
     const name = $("published").value;
     if (!canDiscard()) return;
     if (!name) return edit(defaults);
     try {
-      const source = await fetchJson("configuracoes/" + name + ".json");
+      const source = parse(await readPublished(name));
       edit(source, { author: source.studyCode, version: nextVersion(source.studyCode) });
       toast("Valores copiados, com um número novo.");
     } catch (error) {
@@ -575,7 +646,6 @@ function connect() {
     element("a", { href: address, download: nameOf(config) + ".json" }).click();
     setTimeout(() => URL.revokeObjectURL(address), 1000);
     changed = false;
-    $("next-steps").hidden = false;
   });
 
   $("restart").addEventListener("click", () => { if (canDiscard()) edit(defaults); });
@@ -590,6 +660,7 @@ async function start() {
     console.error("padrao.json", error);
     $("file-problems").textContent = "Não consegui carregar os valores padrão. Recarregue a página para tentar de novo.";
     $("file-problems").hidden = false;
+    $("publish").disabled = true;
     $("download").disabled = true;
     return;
   }
