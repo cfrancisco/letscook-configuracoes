@@ -2,7 +2,8 @@ import { abrir, questionario } from "./jogo.mjs";
 // plano.ajudantes[i]: quem joga a fase i (0 = treino); null = sem ajudante. plano.jogar(g, i): o que fazer dentro da fase.
 export async function sessao(nome, url, config, plano) {
   const g = await abrir(config, nome);
-  await g.page.goto(url); await g.log("[Protocol]", 120000); await g.espera(8000); await g.foto("inicio");
+  await g.page.goto(url); await g.log("[Protocol]", 120000); await g.espera(8000); console.log(g.linhas.filter((l) => l.includes("[Protocol]")).join(" | "));
+  if (!g.linhas.some((l) => l.includes("[Protocol] Study"))) { await g.foto("recusou"); await g.browser.close(); process.exit(1); } await g.foto("inicio");
   await g.clique(430, 360); await g.espera(3000);
   await questionario(g, "antes", { perguntas: 0 });
   for (let i = 0; i < 14 && !g.linhas.some((l) => l.includes("Go to Select Assistant")); i++) { await g.tecla("KeyD"); await g.espera(500); }
