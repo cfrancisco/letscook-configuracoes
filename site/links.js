@@ -9,3 +9,6 @@ export const participantLink = (name) => name ? GAME + "?config=" + encodeURICom
 
 /** The researcher's link, which has the button "Iniciar fase aleatória". */
 export const testLink = (name) => name ? participantLink(name) + "&teste=1" : GAME;
+
+/** Opens what draft.js left in this browser. In any other, the game says so and doesn't start. */
+export const DRAFT_LINK = GAME + "?config=rascunho";

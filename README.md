@@ -12,8 +12,9 @@ Página onde cada pesquisador monta e publica a configuração do jogo
 
 ## Como publicar uma configuração
 
-1. Na página, preencha os valores e clique em **Publicar**.
-2. Digite a sua senha de pesquisador, a mesma que baixa os resultados.
+1. Na página, preencha os valores. **Testar antes de publicar** abre o jogo com o que está na tela, sem
+   senha e sem salvar arquivo. Só funciona naquele navegador, e os resultados saem marcados como teste.
+2. Clique em **Publicar** e digite a sua senha de pesquisador, a mesma que baixa os resultados.
 3. Copie o link do participante e o de teste, que já funcionam.
 
 Configuração publicada não muda e não é apagada. Ao mudar um valor de uma já publicada, a página passa
@@ -25,7 +26,7 @@ para o número seguinte. As regras e os motivos estão em
 | Pasta | O que é |
 |---|---|
 | `configuracoes/` | As publicadas pelo GitHub, antes do servidor. Foram copiadas para ele, e nada novo entra aqui |
-| `site/` | A página. `links.js` monta os links do jogo, `server.js` fala com o servidor, `protocol.js` tem as regras do arquivo, `suggestion.js` sugere o tempo de corte, `outfits.js` sorteia as cores dos ajudantes novos e `padrao.json` é uma cópia do padrão do jogo |
+| `site/` | A página. `links.js` monta os links do jogo, `draft.js` deixa o rascunho para o jogo abrir, `server.js` fala com o servidor, `protocol.js` tem as regras do arquivo, `suggestion.js` sugere o tempo de corte, `outfits.js` sorteia as cores dos ajudantes novos e `padrao.json` é uma cópia do padrão do jogo |
 | `scripts/check.mjs` | Confere os arquivos e gera a lista que a página mostra |
 | `tests/` | Testes das regras: `node --test` |
 
