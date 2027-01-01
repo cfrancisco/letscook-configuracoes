@@ -1,0 +1,29 @@
+inicio: Falta corrigir 1 coisa | Nome da configuração: escreva um nome || Fases treino + 10 Tempo jogando 17 min Jogos 10 de 10
+fase 3: passagem true travada true velocidade travada true
+fase 3 sem: Falta corrigir 1 coisa | Nome da configuração: escreva um nome || Fases treino + 10, 1 sem ajudante Tempo jogando 17 min Jogos 10 de 9
+Eva com 1: Falta corrigir 1 coisa | Nome da configuração: escreva um nome || Fases treino + 10, 1 sem ajudante Tempo jogando 17 min Jogos 9 de 9
+adicionar Fábio -> ok
+adicionar Ana -> Não deu para adicionar: já existe um ajudante com este nome.
+adicionar Robô3 -> Não deu para adicionar: o nome precisa ter de 1 a 12 letras, com espaço ou hífen só no meio.
+adicionar Maria Clara -> ok
+adicionar Gabi -> ok
+adicionar Hugo -> ok
+adicionar Iara -> ok
+botao adicionar travado com 10: true
+cores [
+  'chapéu turquesa, roupa branco',
+  'chapéu rosa, roupa verde-limão',
+  'chapéu verde-limão, roupa marrom',
+  'chapéu marrom, roupa verde-limão',
+  'chapéu azul-marinho, roupa marrom'
+]
+sortear: chapéu turquesa, roupa branco -> chapéu branco, roupa roxo | foco Sortear outras cores para Fábio
+pronto: Tudo certo para o jogo. | Vale conferir | Maria Clara tem 0 jogos, então não pode ser escolhido. || Fases treino + 10, 1 sem ajudante Tempo jogando 17 min Jogos 9 de 9
+arquivo {"Ana":1,"Breno":1,"Carlos":2,"Danilo":2,"Eva":1,"Fábio":2,"Maria Clara":0} {"speed":3,"sleepChance":0.2,"chopSeconds":2,"helpFace":"Confused","outfit":{"hat":"#F4F1EA","clothes":"#7B3FE4"}} {"index":3,"hasAssistant":false,"end":{"type":"time","seconds":90},"chefSpeed":4,"assistantSpeed":null,"perfectAssistant":false,"openPassage":true,"orders":{"intervalSeconds":10,"maxConcurrent":3},"expiration":{"enabled":false,"seconds":120,"penalty":10},"pointsPerPlate":20,"speedBonus":false,"lettuce":false}
+reaberto: Tudo certo para o jogo. | Vale conferir | Maria Clara tem 0 jogos, então não pode ser escolhido. || Fases treino + 10, 1 sem ajudante Tempo jogando 17 min Jogos 9 de 9
+todas sem: Falta corrigir 1 coisa | Jogos por ajudante: a soma dos jogos (9) precisa ser igual ao número de fases com ajudante (0) | Vale conferir | Maria Clara tem 0 jogos, então não pode ser escolhido. || Fases treino + 10, 10 sem ajudante Tempo jogando 17 min Jogos 9 de 0
+todas e treino sem: Tudo certo para o jogo. | Vale conferir | Fábio tem 0 jogos, então não pode ser escolhido. | Maria Clara tem 0 jogos, então não pode ser escolhido. || Fases treino + 10, 10 sem ajudante Tempo jogando 17 min Jogos 0 de 0
+velocidade de todas travada true
+volta: passagem fechada true
+recomecar: Falta corrigir 1 coisa | Nome da configuração: escreva um nome || Fases treino + 10 Tempo jogando 17 min Jogos 10 de 10
+exemplo antigo: Tudo certo para o jogo. || Fases treino + 2 Tempo jogando 1 min 30 s Jogos 2 de 2
