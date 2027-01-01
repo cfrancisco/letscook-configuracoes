@@ -1,7 +1,7 @@
 # Throwaway: pictures and clicks of the page in Chrome. Never merge.
 name: Prova
 on: { push: { branches: [prova/link-de-teste] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   prova:
     runs-on: ubuntu-latest
@@ -16,6 +16,8 @@ jobs:
           mkdir /tmp/out
           (python3 -m http.server 8001 -d /tmp/antes & python3 -m http.server 8002 -d /tmp/depois &) 2>/dev/null
           sleep 1; node prova.mjs | tee /tmp/out/log.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: prova, path: /tmp/out }
+      - if: always()
+        run: |
+          mkdir -p prova/fotos && cp /tmp/out/* prova/fotos/ && git add prova/fotos
+          git -c user.name=prova -c user.email=prova@users.noreply.github.com commit -qm "Fotos da prova [skip ci]"
+          git push origin HEAD:prova/link-de-teste
