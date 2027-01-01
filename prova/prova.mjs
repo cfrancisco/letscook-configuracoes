@@ -1,13 +1,22 @@
 import { chromium } from "playwright-core";
-const browser = await chromium.launch({ channel: "chrome" });
-for (const [when, port] of [["antes", 8001], ["depois", 8002]]) {
-  const page = await browser.newPage();
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+await Promise.all([["participante", "#play"], ["teste", "#play-test"]].map(async ([name, button]) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await context.newPage();
   await page.route("**/lista.json", async (route) => { await new Promise((r) => setTimeout(r, 2000)); route.continue(); });
-  await page.goto("http://localhost:" + port);
+  await page.goto("https://cfrancisco.github.io/letscook-configuracoes/");
   await page.waitForTimeout(500);
-  console.log(when, "while loading, participant button visible:", await page.isVisible("#copy-link"));
+  console.log(name, "while loading, participant buttons visible:", await page.isVisible("#copy-link"));
   await page.waitForFunction(() => document.querySelectorAll("#published option").length > 1);
+  console.log(name, "list loaded, default chosen:", await page.isVisible("#copy-link"));
   await page.selectOption("#published", "configuracao-exemplo-1");
-  console.log(when, "after choosing:", await page.isVisible("#copy-link"), await page.getAttribute("#play", "href"));
-}
+  console.log(name, "example chosen:", await page.isVisible("#copy-link"), await page.isVisible("#play"));
+  const [game] = await Promise.all([context.waitForEvent("page"), page.click(button)]);
+  game.on("dialog", (d) => { console.log(name, "DIALOG", d.message().slice(0, 300)); d.dismiss(); });
+  const ready = game.waitForEvent("console", { predicate: (m) => m.text().includes("[Protocol]"), timeout: 90000 });
+  console.log(name, game.url());
+  console.log(name, (await ready).text().trim());
+  await game.waitForTimeout(12000);
+  await game.screenshot({ path: "/tmp/out/jogo-" + name + ".png", timeout: 60000 });
+}));
 await browser.close();

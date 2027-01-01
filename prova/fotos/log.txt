@@ -1,4 +1,0 @@
-antes while loading, participant button visible: true
-antes after choosing: true https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1
-depois while loading, participant button visible: false
-depois after choosing: true https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1
