@@ -1,0 +1,20 @@
+# Throwaway: pictures and clicks of the page in Chrome. Never merge.
+name: Prova
+on: { push: { branches: [prova/tempo-de-corte] } }
+permissions: { contents: write }
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          cp -R site /tmp/site && node scripts/check.mjs --publish /tmp/site/configuracoes
+          mkdir /tmp/run /tmp/out && cp prova/prova.mjs /tmp/run && cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
+          (python3 -m http.server 8002 -d /tmp/site &) 2>/dev/null
+          sleep 1; node prova.mjs 2>&1 | tee /tmp/out/log.txt
+      - if: always()
+        run: |
+          mkdir -p prova/fotos && cp /tmp/out/* prova/fotos/ && git add -f prova/fotos
+          git -c user.name=prova -c user.email=prova@users.noreply.github.com commit -qm "Fotos da prova [skip ci]"
+          git push origin HEAD:${GITHUB_REF_NAME}
