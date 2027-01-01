@@ -1,5 +1,6 @@
 import { participantLink, testLink } from "./links.js";
 import { ASSISTANTS, check, describe, nameOf, parse, toCode, toText } from "./protocol.js";
+import { suggestedChopSeconds } from "./suggestion.js";
 
 const REPOSITORY = "https://github.com/cfrancisco/letscook-configuracoes";
 const FACES = [["Happy", "Feliz"], ["Confused", "Confuso"], ["Angry", "Bravo"]];
@@ -22,7 +23,7 @@ const ASSISTANT_COLUMNS = [
   { title: "Jogos", unit: "vezes que pode ser escolhido", path: (name) => "gamesPerAssistant." + name },
   { title: "Velocidade", path: (name) => "assistants." + name + ".speed" },
   { title: "Chance de dormir", unit: "%", path: (name) => "assistants." + name + ".sleepChance", percent: true },
-  { title: "Tempo de corte", unit: "s", path: (name) => "assistants." + name + ".chopSeconds" },
+  { title: "Tempo de corte", unit: "s", path: (name) => "assistants." + name + ".chopSeconds", suggestion: true },
   { title: "Rosto quando ajuda", kind: "face", path: (name) => "assistants." + name + ".helpFace" },
 ];
 
@@ -86,7 +87,20 @@ function input(column, path, label) {
 function buildAssistants() {
   $("assistants").replaceChildren(headerRow("Nome", ASSISTANT_COLUMNS), element("tbody", {},
     ...ASSISTANTS.map((name) => element("tr", {}, element("th", { scope: "row", textContent: name }),
-      ...ASSISTANT_COLUMNS.map((column) => element("td", {}, input(column, column.path(name), name + ", " + column.title)))))));
+      ...ASSISTANT_COLUMNS.map((column) => element("td", {}, input(column, column.path(name), name + ", " + column.title),
+        ...(column.suggestion ? [suggestionButton(name)] : [])))))));
+}
+
+/** Beside the chopping time: writes the one that goes with the speed, only when it is pressed. */
+function suggestionButton(name) {
+  const node = element("button", { type: "button", className: "suggestion" });
+  node.dataset.suggestion = name;
+  node.addEventListener("click", () => {
+    write("assistants." + name + ".chopSeconds", suggestedChopSeconds(config.assistants[name].speed));
+    edited();
+    document.querySelector('[data-path="assistants.' + name + '.chopSeconds"]').focus();
+  });
+  return node;
 }
 
 function buildPhases() {
@@ -142,6 +156,13 @@ function refresh() {
     if (node.type === "checkbox") node.indeterminate = !same;
     else if ("number" in node.dataset) node.placeholder = same ? column.empty ?? "" : "vários";
     show(node, same ? values[0] : undefined);
+  }
+  for (const node of document.querySelectorAll("[data-suggestion]")) {
+    const { speed, chopSeconds } = config.assistants[node.dataset.suggestion];
+    const seconds = suggestedChopSeconds(speed);
+    node.hidden = seconds === null || seconds === chopSeconds;
+    node.textContent = "usar " + showNumber(seconds);
+    node.setAttribute("aria-label", "Usar " + showNumber(seconds) + " s no corte de " + node.dataset.suggestion + ", conforme a velocidade");
   }
   for (const cell of document.querySelectorAll("[data-expiration]")) {
     cell.classList.toggle("unused", read(config, cell.dataset.expiration).expiration.enabled !== true);
@@ -270,6 +291,10 @@ function onEdit(event) {
   } else {
     return;
   }
+  edited();
+}
+
+function edited() {
   changed = true;
   $("next-steps").hidden = true;
   refresh();
