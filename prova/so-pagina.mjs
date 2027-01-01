@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { navegador, ligar, preencher, abrirJogo, pronto, PAGINA } from "./pagina.mjs";
 const { browser, context, pedidos } = await navegador(1, { width: 1440, height: 1000 });
 const p = await context.newPage(); p.on("pageerror", (e) => console.log("ERRO", e.message)); p.on("dialog", (d) => d.accept());
-const foto = (n, alvo = p) => alvo.screenshot({ path: "/tmp/out/" + n + ".png" });
+const foto = async (n, alvo = p) => { await alvo.waitForTimeout(600); return alvo.screenshot({ path: "/tmp/out/" + n + ".png" }); };
 const botao = () => p.evaluate(() => ({ testar: !document.querySelector("#test-draft").disabled, publicar: !document.querySelector("#publish").disabled, lista: document.querySelector("#play-test").innerText }));
 await p.goto(PAGINA); await p.waitForFunction(() => document.querySelector("#published").options.length === 2);
 console.log("sem nome, padrao", await botao()); await foto("pagina-sem-nome");
