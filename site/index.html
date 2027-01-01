@@ -73,6 +73,27 @@
         <div class="scroll"><table id="assistants"></table></div>
       </section>
 
+      <section aria-labelledby="options-title">
+        <h2 id="options-title">Na cozinha</h2>
+        <div class="options">
+          <div class="option">
+            <label class="switch"><input type="checkbox" data-path="lastDeliveriesPanel.enabled"> Painel das últimas entregas</label>
+            <p>Um cartão pequeno mostra quantas foram de cada prato, só com o símbolo e o número.</p>
+            <label class="field inline">Contar as últimas
+              <input id="panel-size" data-path="lastDeliveriesPanel.size" data-number type="text" inputmode="numeric" autocomplete="off"> entregas
+            </label>
+          </div>
+          <div class="option">
+            <label class="switch"><input type="checkbox" id="lettuce"> Alface em todas as fases</label>
+            <p>A caixa fica à direita da panela vermelha. Já sai cortada, não vai à panela, e o prato leva 2.</p>
+            <label class="field inline">Cada prato vale
+              <input id="lettuce-points" data-number type="text" inputmode="numeric" autocomplete="off"> pontos
+            </label>
+          </div>
+        </div>
+        <p class="hint">Para ligar a alface só em algumas fases, ou no treino, use a coluna dela na tabela abaixo.</p>
+      </section>
+
       <section aria-labelledby="phases-title">
         <div class="heading">
           <h2 id="phases-title">Fases</h2>
@@ -93,12 +114,13 @@
             <dt>Novo pedido a cada</dt><dd>Segundos entre um pedido e o seguinte.</dd>
             <dt>Pedidos ao mesmo tempo</dt><dd>Quantos cabem na tela de uma vez, de 1 a 5.</dd>
             <dt>Expira, prazo e perde</dt><dd>Ligado, cada pedido tem um prazo em segundos. Quando ele vence, o participante perde os pontos indicados e o prazo recomeça.</dd>
-            <dt>Pontos por prato</dt><dd>Pontos de cada entrega.</dd>
+            <dt>Pontos por prato</dt><dd>Pontos de cada entrega de sopa.</dd>
             <dt>Bônus de rapidez</dt><dd>Até 6 pontos a mais por entrega rápida. Só funciona com a expiração ligada.</dd>
+            <dt>Alface e pontos da alface</dt><dd>Ligada, 1 em cada 3 pedidos é de alface, em média, e o prato dela vale esses pontos. O ajudante não prepara alface, mas entrega o prato quando recebe o pedido.</dd>
           </dl>
         </details>
-        <p class="hint">Fase sem ajudante, ajudante perfeito, passagem aberta, painel de entregas e alface ainda não
-          existem no jogo, por isso não aparecem aqui.</p>
+        <p class="hint">Fase sem ajudante, ajudante perfeito e passagem aberta ainda não existem no jogo, por isso não
+          aparecem aqui.</p>
       </section>
     </main>
 

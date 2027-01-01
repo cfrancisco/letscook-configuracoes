@@ -26,11 +26,11 @@ test("the game's default is valid", () => {
 for (const [path, value] of [
   ["studyCode", ""], ["configVersion", -1], ["gamesPerAssistant.Ana", 1.5], ["assistants.Eva.speed", 0],
   ["assistants.Eva.sleepChance", 1.5], ["assistants.Eva.sleepChance", 0.125], ["assistants.Eva.chopSeconds", null],
-  ["assistants.Eva.helpFace", "Sleepy"], ["lastDeliveriesPanel.enabled", true], ["training.end.seconds", 0],
+  ["assistants.Eva.helpFace", "Sleepy"], ["lastDeliveriesPanel.enabled", 1], ["lastDeliveriesPanel.size", 0], ["training.end.seconds", 0],
   ["phases.0.end.seconds", 90.5], ["phases.0.end.type", "ambos"], ["phases.0.end.targetScore", 60],
   ["phases.0.chefSpeed", "4"], ["phases.0.assistantSpeed", -1], ["phases.0.orders.maxConcurrent", 6],
   ["phases.0.orders.intervalSeconds", 0], ["phases.0.expiration.penalty", -10], ["phases.0.pointsPerPlate", 0],
-  ["phases.0.speedBonus", true], ["phases.0.lettuce", true], ["phases.0.hasAssistant", false], ["phases.1.index", 5],
+  ["phases.0.speedBonus", true], ["phases.0.lettuce", 1], ["phases.0.lettucePoints", 15], ["phases.0.hasAssistant", false], ["phases.1.index", 5],
   ["phases.0.chefsSpeed", 4],
 ]) {
   test("refuses " + path + " = " + JSON.stringify(value), () => assert.deepEqual(paths(changed(path, value)), [path]));
@@ -50,6 +50,24 @@ test("the games of the assistants add up to the number of phases", () => {
 test("a phase can end by score, in multiples of the points per plate", () => {
   assert.deepEqual(paths(changed("phases.0.end", { type: "score", targetScore: 60 })), []);
   assert.deepEqual(paths(changed("phases.0.end", { type: "score", targetScore: 50 })), ["phases.0.end.targetScore"]);
+});
+
+test("the panel of the last deliveries can be turned on", () => {
+  assert.deepEqual(paths(changed("lastDeliveriesPanel", { enabled: true, size: 12 })), []);
+});
+
+test("the lettuce comes with its points", () => {
+  const withLettuce = (points) => changed((config) => Object.assign(config.phases[0], { lettuce: true }, points));
+  assert.deepEqual(paths(withLettuce({ lettucePoints: 15 })), []);
+  assert.deepEqual(paths(withLettuce({})), ["phases.0.lettucePoints"]);
+  assert.deepEqual(paths(withLettuce({ lettucePoints: 0 })), ["phases.0.lettucePoints"]);
+});
+
+test("warns when the lettuce may take the score past the target", () => {
+  const config = (lettucePoints) => changed((c) =>
+    Object.assign(c.phases[0], { end: { type: "score", targetScore: 60 }, lettuce: true, lettucePoints }));
+  assert.match(check(config(15)).warnings.join(), /^Fase 1: a alface vale outra/);
+  assert.deepEqual(check(config(20)).warnings, []);
 });
 
 test("warns about an order that never expires", () => {

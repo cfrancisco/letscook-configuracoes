@@ -1,5 +1,5 @@
 import { participantLink, testLink } from "./links.js";
-import { ASSISTANTS, check, describe, nameOf, parse, toCode, toText } from "./protocol.js";
+import { ASSISTANTS, check, describe, LETTUCE_POINTS, nameOf, parse, toCode, toText } from "./protocol.js";
 
 const REPOSITORY = "https://github.com/cfrancisco/letscook-configuracoes";
 const FACES = [["Happy", "Feliz"], ["Confused", "Confuso"], ["Angry", "Bravo"]];
@@ -17,6 +17,8 @@ const PHASE_COLUMNS = [
   { title: "Perde", unit: "pontos", path: () => "expiration.penalty", needsExpiration: true },
   { title: "Pontos por prato", path: () => "pointsPerPlate" },
   { title: "Bônus de rapidez", kind: "checkbox", path: () => "speedBonus", needsExpiration: true },
+  { title: "Alface", kind: "checkbox", path: () => "lettuce" },
+  { title: "Pontos da alface", path: () => "lettucePoints", needsLettuce: true },
 ];
 const ASSISTANT_COLUMNS = [
   { title: "Jogos", unit: "vezes que pode ser escolhido", path: (name) => "gamesPerAssistant." + name },
@@ -96,6 +98,7 @@ function buildPhases() {
       const field = column.kind === "end" ? "end.type" : column.path(phase);
       const cell = element("td", {}, input(column, path + "." + field, label + ", " + column.title));
       if (column.needsExpiration) cell.dataset.expiration = path;
+      if (column.needsLettuce) cell.firstChild.dataset.lettuce = path;
       line.append(cell);
     }
     return line;
@@ -108,6 +111,9 @@ function buildPhases() {
     if (node.tagName === "SELECT") node.prepend(element("option", { value: "", textContent: "vários", disabled: true, hidden: true }));
     all.append(element("td", {}, node));
   });
+  // The same two fields of the row "Todas", also among the options of the whole session.
+  $("lettuce").dataset.all = PHASE_COLUMNS.findIndex((column) => column.title === "Alface");
+  $("lettuce-points").dataset.all = PHASE_COLUMNS.findIndex((column) => column.needsLettuce);
   $("phases").replaceChildren(headerRow("Fase", PHASE_COLUMNS), element("tbody", {},
     row("Treino", "training", config.training), all,
     ...config.phases.map((phase, i) => row(String(i + 1), "phases." + i, phase))));
@@ -146,6 +152,14 @@ function refresh() {
   for (const cell of document.querySelectorAll("[data-expiration]")) {
     cell.classList.toggle("unused", read(config, cell.dataset.expiration).expiration.enabled !== true);
   }
+  // Without lettuce its points are not in the file, so there is nothing to fill in.
+  for (const node of document.querySelectorAll("[data-lettuce]")) {
+    node.disabled = read(config, node.dataset.lettuce).lettuce !== true;
+  }
+  for (const node of document.querySelectorAll("[data-all]")) {
+    if (PHASE_COLUMNS[node.dataset.all].needsLettuce) node.disabled = !config.phases.some((phase) => phase.lettuce);
+  }
+  $("panel-size").disabled = config.lastDeliveriesPanel.enabled !== true;
   if ($("phase-count") !== document.activeElement) $("phase-count").value = config.phases.length;
   refreshTicket();
 }
@@ -239,6 +253,13 @@ function setEndType(phase, type) {
     : { type, seconds: defaults.phases[0].end.seconds };
 }
 
+/** The points go in the file only with the lettuce on. */
+function setLettuce(phase, on) {
+  phase.lettuce = on;
+  if (on) phase.lettucePoints ??= LETTUCE_POINTS;
+  else delete phase.lettucePoints;
+}
+
 function onEdit(event) {
   const node = event.target;
   if (!config) return;
@@ -259,12 +280,16 @@ function onEdit(event) {
     const value = valueOf(node);
     config.phases.forEach((phase, i) => {
       if (column.kind === "end") setEndType(phase, value);
+      else if (column.path(phase) === "lettuce") setLettuce(phase, value);
+      else if (column.needsLettuce && !phase.lettuce) return;
       else write("phases." + i + "." + column.path(phase), value);
     });
     if (column.kind === "end") rebuildPhases('[data-all="' + node.dataset.all + '"]');
   } else if (node.dataset.path?.endsWith("end.type")) {
     setEndType(read(config, node.dataset.path.replace(/\.end\.type$/, "")), node.value);
     rebuildPhases('[data-path="' + node.dataset.path + '"]');
+  } else if (node.dataset.path?.endsWith(".lettuce")) {
+    setLettuce(read(config, node.dataset.path.replace(/\.lettuce$/, "")), node.checked);
   } else if (node.dataset.path) {
     write(node.dataset.path, valueOf(node));
   } else {

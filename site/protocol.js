@@ -6,6 +6,8 @@
 export const ASSISTANTS = ["Ana", "Breno", "Carlos", "Danilo", "Eva"];
 export const HELP_FACES = ["Happy", "Confused", "Angry"];
 export const MAX_ORDERS = 5;
+/** What the page writes when the lettuce is turned on. */
+export const LETTUCE_POINTS = 15;
 const MAX_INT = 2147483647;
 
 const PHASE_LABELS = {
@@ -22,6 +24,8 @@ const PHASE_LABELS = {
   "expiration.penalty": "pontos perdidos",
   "pointsPerPlate": "pontos por prato",
   "speedBonus": "bônus de rapidez",
+  "lettuce": "alface",
+  "lettucePoints": "pontos da alface",
 };
 const ASSISTANT_LABELS = {
   speed: "velocidade",
@@ -41,6 +45,7 @@ export function describe(path) {
   }
   if (first === "gamesPerAssistant") return rest ? rest + ", jogos" : "Jogos por ajudante";
   if (first === "assistants" && others.length === 2) return others[0] + ", " + (ASSISTANT_LABELS[others[1]] ?? others[1]);
+  if (path === "lastDeliveriesPanel.size") return "Painel das últimas entregas, quantas";
   if (path === "studyCode") return "Nome da configuração";
   if (path === "configVersion") return "Número da configuração";
   return path;
@@ -87,7 +92,7 @@ export function check(config) {
   assistants.finish();
 
   const panel = root.object("lastDeliveriesPanel");
-  panel.only("enabled", false);
+  panel.boolean("enabled");
   panel.integer("size", 1);
   panel.finish();
 
@@ -117,12 +122,15 @@ function checkPhase(phase, path, warnings) {
   phase.only("hasAssistant", true);
   phase.only("perfectAssistant", false);
   phase.only("openPassage", false);
-  phase.only("lettuce", false);
 
   phase.positive("chefSpeed");
   phase.positive("assistantSpeed", { orNull: true });
   const points = phase.integer("pointsPerPlate", 1);
   const bonus = phase.boolean("speedBonus");
+
+  let lettucePoints;
+  if (phase.boolean("lettuce")) lettucePoints = phase.integer("lettucePoints", 1);
+  else phase.refuse("lettucePoints", "só existe com a alface ligada");
 
   const orders = phase.object("orders");
   orders.positive("intervalSeconds");
@@ -160,6 +168,9 @@ function checkPhase(phase, path, warnings) {
   const label = describe(path);
   if (type === "score" && (bonus || expires)) {
     warnings.push(label + ": com bônus ou expiração, os pontos podem passar da meta sem ser iguais a ela.");
+  }
+  if (type === "score" && lettucePoints !== undefined && lettucePoints !== points) {
+    warnings.push(label + ": a alface vale outra quantidade de pontos, então o total pode passar da meta sem ser igual a ela.");
   }
   if (type === "time" && expires && orderSeconds >= seconds) {
     warnings.push(label + ": nenhum pedido chega a expirar, porque o prazo (" + orderSeconds +
