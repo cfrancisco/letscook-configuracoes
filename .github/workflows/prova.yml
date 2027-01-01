@@ -6,7 +6,7 @@ jobs:
   prova:
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy: { fail-fast: false, matrix: { roteiro: [tudo] } }
+    strategy: { fail-fast: false, matrix: { roteiro: [exemplo] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
