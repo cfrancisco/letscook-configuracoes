@@ -1,6 +1,6 @@
+import { participantLink, testLink } from "./links.js";
 import { ASSISTANTS, check, describe, nameOf, parse, toCode, toText } from "./protocol.js";
 
-const GAME = "https://cfrancisco.github.io/LetCook/";
 const REPOSITORY = "https://github.com/cfrancisco/letscook-configuracoes";
 const FACES = [["Happy", "Feliz"], ["Confused", "Confuso"], ["Angry", "Bravo"]];
 
@@ -302,8 +302,6 @@ const canDiscard = () => !changed || confirm("Descartar o que você mudou e aind
 // Published configurations
 // ---------------------------------------------------------------------------
 
-const gameLink = (name) => name ? GAME + "?config=" + encodeURIComponent(name) : GAME;
-
 async function fetchJson(address) {
   const response = await fetch(address, { cache: "no-cache" });
   if (!response.ok) throw new Error("HTTP " + response.status);
@@ -311,23 +309,34 @@ async function fetchJson(address) {
 }
 
 async function loadPublished() {
-  let failed = false;
   try {
     published = await fetchJson("configuracoes/lista.json");
   } catch (error) {
     console.error("lista.json", error);
-    failed = true;
+    $("published-error").hidden = false;
   }
   $("published").replaceChildren(element("option", { value: "", textContent: "Padrão do jogo" }),
     ...published.map((item) => element("option", { value: item.name, textContent: item.name })));
-  $("published-hint").textContent = failed
-    ? "Não consegui carregar a lista de configurações publicadas. Recarregue a página para tentar de novo."
-    : "O link já abre o jogo com a configuração escolhida.";
-  showLink();
+  showLinks();
 }
 
-function showLink() {
-  $("play").href = gameLink($("published").value);
+function showLinks() {
+  const name = $("published").value;
+  $("participant-buttons").hidden = !name;
+  $("participant-hint").textContent = name
+    ? "Abre a sessão completa com esta configuração, sem o botão de teste."
+    : "Escolha uma configuração na lista. O padrão do jogo sempre mostra o botão de teste.";
+  if (name) $("play").href = participantLink(name);
+  $("play-test").href = testLink(name);
+}
+
+async function copy(link, message) {
+  try {
+    await navigator.clipboard.writeText(link);
+    toast(message);
+  } catch {
+    prompt("Copie o link:", link);
+  }
 }
 
 function toast(text) {
@@ -344,18 +353,13 @@ function toast(text) {
 
 function connect() {
   document.addEventListener("input", onEdit);
-  $("published").addEventListener("change", showLink);
+  $("published").addEventListener("change", showLinks);
   $("upload").href = REPOSITORY + "/upload/master/configuracoes";
 
-  $("copy-link").addEventListener("click", async () => {
-    const link = gameLink($("published").value);
-    try {
-      await navigator.clipboard.writeText(link);
-      toast("Link copiado.");
-    } catch {
-      prompt("Copie o link:", link);
-    }
-  });
+  $("copy-link").addEventListener("click", () =>
+    copy(participantLink($("published").value), "Link do participante copiado."));
+  $("copy-test-link").addEventListener("click", () =>
+    copy(testLink($("published").value), "Link de teste copiado. Não mande ao participante."));
 
   $("use-as-base").addEventListener("click", async () => {
     const name = $("published").value;

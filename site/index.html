@@ -24,11 +24,28 @@
           <label class="field grow">Configuração
             <select id="published"></select>
           </label>
-          <a class="button strong" id="play" target="_blank" rel="noopener">Abrir o jogo</a>
-          <button class="button" type="button" id="copy-link">Copiar link</button>
           <button class="button" type="button" id="use-as-base">Usar como base</button>
         </div>
-        <p class="hint" id="published-hint"></p>
+        <p class="hint" id="published-error" role="alert" hidden>Não consegui carregar a lista de configurações
+          publicadas. Recarregue a página para tentar de novo.</p>
+        <div class="links">
+          <div class="link participant">
+            <h3>Para o participante</h3>
+            <p id="participant-hint"></p>
+            <div class="row" id="participant-buttons">
+              <button class="button strong" type="button" id="copy-link">Copiar link do participante</button>
+              <a class="button" id="play" target="_blank" rel="noopener">Abrir o jogo</a>
+            </div>
+          </div>
+          <div class="link test">
+            <h3>Só para testar</h3>
+            <p>Tem o botão “Iniciar fase aleatória”, que vai direto a uma fase. Não mande ao participante.</p>
+            <div class="row">
+              <a class="button" id="play-test" target="_blank" rel="noopener">Abrir o teste</a>
+              <button class="button" type="button" id="copy-test-link">Copiar link de teste</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section aria-labelledby="name-title">
@@ -96,7 +113,7 @@
           <ol>
             <li>Envie o arquivo a quem cuida do repositório, ou <a id="upload" target="_blank" rel="noopener">coloque na pasta configuracoes</a>.</li>
             <li>Espere ele aparecer na lista desta página.</li>
-            <li>Copie o link do jogo e mande ao participante.</li>
+            <li>Experimente com o link de teste. Depois, mande ao participante o link do participante.</li>
           </ol>
         </div>
         <p class="ticket-foot">O arquivo fica público. Não escreva nada sobre participantes.</p>
