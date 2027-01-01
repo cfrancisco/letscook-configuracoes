@@ -17,11 +17,11 @@ export async function sessao(nome, url, config, plano) {
       for (let k = 0; k < 12 && mostra() !== quem; k++) await g.tecla("KeyD");
       await g.espera(500); await g.foto(r + "-escolha"); marca = g.linhas.length; await g.tecla("Enter");
     }
-    await g.log(">> Starting level", 20000, marca); await g.espera(9000); await g.foto(r + "-comeco");
+    await g.log(">> Starting level", 20000, marca); await g.espera(14000); await g.foto(r + "-comeco");
     if (plano.jogar) await plano.jogar(g, i, r);
-    await g.log("Open Feedback Menu", plano.segundos * 3000, marca); await g.espera(3000);
+    if (!(await g.log("Open Feedback Menu", 900000, marca))) break; await g.espera(3000);
     await questionario(g, r, { perguntas: quem === null ? 4 : 5 });
-    marca = g.linhas.length; await g.clique(488, 538); await g.espera(5000);
+    await g.espera(1500); marca = g.linhas.length; await g.foto(r + "-estrelas"); for (let t = 0; t < 4 && !g.linhas.slice(marca).some((l) => /Loading Assistant|End of the session/.test(l)); t++) { await g.clique(488, 538); await g.espera(3000); if (plano.ajudantes[i + 1] === null) break; }
   }
   await g.log("End of the session", 15000); await g.espera(6000); await g.foto("fim"); await g.espera(3000);
   console.log(nome, "arquivos", g.arquivos.join(" ")); await g.browser.close();

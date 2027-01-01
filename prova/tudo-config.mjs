@@ -6,9 +6,9 @@ export async function tudo() {
   c.assistants.Breno.sleepChance = 1;
   for (const a in c.assistants) c.gamesPerAssistant[a] = { Breno: 1, "Fábio": 1 }[a] ?? 0;
   c.lastDeliveriesPanel = { enabled: true, size: 30 };
-  for (const f of [c.training, ...c.phases]) { f.end.seconds = 60; f.lettuce = true; f.lettucePoints = 15; }
+  for (const f of [c.training, ...c.phases]) { f.end.seconds = 45; f.lettuce = true; f.lettucePoints = 15; }
   c.training.end.seconds = 25;
-  Object.assign(c.phases[0], { hasAssistant: false, openPassage: true }); c.phases[0].end.seconds = 90;
+  Object.assign(c.phases[0], { hasAssistant: false, openPassage: true }); c.phases[0].end.seconds = 60;
   c.phases[1].perfectAssistant = true;
   return c;
 }
