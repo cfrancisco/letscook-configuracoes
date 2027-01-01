@@ -1,6 +1,6 @@
 // Where a helper stands between "detrator" and "facilitador": the faster, the more awake and the
-// friendlier, the better. The page only shows it. It is not in the file, and the game doesn't know it.
-// The formula, the values of the faces and the limits are only here.
+// friendlier, the better. The page only shows it, and it is not in the file. The game does the same
+// math for the personality column of the results of a new helper: AssistantConfig.Personality.
 
 const FACE_VALUES = { Happy: 1, Confused: 0, Angry: -1 };
 const FACILITATOR_FROM = 2.35; // halfway between Danilo and Carlos
@@ -15,7 +15,7 @@ const CLASSIC_HELPERS = [
 ];
 
 const scoreOf = ({ speed, sleepChance, helpFace }) =>
-  Number((speed * (1 - sleepChance) + FACE_VALUES[helpFace]).toFixed(2));
+  Number((speed * (1 - sleepChance) + FACE_VALUES[helpFace]).toFixed(4));
 
 const CLASSICS = CLASSIC_HELPERS.map((helper) => ({ name: helper.name, score: scoreOf(helper) }));
 const LOWEST = CLASSICS[0].score;
@@ -62,5 +62,6 @@ export function explainProfile() {
     FACE_VALUES[ana.helpFace] + " = " + showScore(HIGHEST) + ". A partir de " + showScore(FACILITATOR_FROM) +
     " é facilitador, até " + showScore(DETRACTOR_UP_TO) + " é detrator, e entre os dois é neutro. Os riscos da barra são os ajudantes " +
     "da coleta principal, com os valores de lá: " + CLASSICS.map(({ name, score }) => name + " " + showScore(score)).join(", ") +
-    ". É só para leitura: não vai para o arquivo, e a velocidade trocada em uma fase não entra na conta.";
+    ". Nos resultados, um ajudante novo recebe Good, Neutral ou Bad por esta conta, e os cinco do jogo ficam com o rótulo de sempre. " +
+    "A velocidade trocada em uma fase não entra.";
 }

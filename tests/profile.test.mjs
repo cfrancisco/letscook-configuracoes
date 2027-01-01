@@ -18,12 +18,14 @@ for (const [name, score, group, percent] of [
 
 const helper = (speed, sleepChance, helpFace) => ({ speed, sleepChance, helpFace });
 
-test("the limits belong to the two ends", () => {
-  assert.equal(profileOf(helper(2.35, 0, "Confused")).group, "facilitador");
-  assert.equal(profileOf(helper(2.34, 0, "Confused")).group, "neutro");
-  assert.equal(profileOf(helper(0.51, 0, "Confused")).group, "neutro");
-  assert.equal(profileOf(helper(0.5, 0, "Confused")).group, "detrator");
-});
+// The same examples of AddedAssistantsTests.cs, in the repository of the game.
+for (const [speed, sleepChance, helpFace, group] of [
+  [3, 0.2, "Confused", "facilitador"], [2.35, 0, "Confused", "facilitador"], [2.34, 0, "Confused", "neutro"],
+  [0.51, 0, "Confused", "neutro"], [0.5, 0, "Confused", "detrator"], [6, 0, "Happy", "facilitador"], [1, 1, "Angry", "detrator"],
+]) {
+  test([speed, sleepChance, helpFace].join(", ") + " is " + group, () =>
+    assert.equal(profileOf(helper(speed, sleepChance, helpFace)).group, group));
+}
 
 test("says between whom the helper is", () => {
   assert.equal(profileOf(helper(3, 0.2, "Confused")).place, "entre Carlos e Danilo da coleta principal");
