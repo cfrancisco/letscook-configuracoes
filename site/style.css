@@ -181,6 +181,8 @@ td { padding: 3px; border-top: 1px solid var(--line); }
 tbody th { border-top: 1px solid var(--line); }
 td input[type="text"], td select { min-width: 74px; min-height: 36px; padding: 3px 7px; border-color: transparent; background: transparent; }
 td select { min-width: 96px; }
+td:has(.suggestion) { position: relative; min-width: 136px; }
+.suggestion { position: absolute; right: 6px; top: 50%; padding: 4px 8px; font-size: 14px; color: var(--rust); background: none; border: 0; text-decoration: underline; white-space: nowrap; transform: translateY(-50%); cursor: pointer; }
 td input[type="text"]:hover, td select:hover { border-color: var(--field); }
 td input[type="checkbox"] { display: block; margin: 0 7px; }
 td.changed { background: var(--yolk); }
