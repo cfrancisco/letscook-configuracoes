@@ -166,3 +166,12 @@ test("a published file has the name that is inside it", () => {
   assert.match(checkFile("x.json", toText(changed("studyCode", "Adriana 1")))[0], /adriana-1/);
   assert.match(checkFile("x.json", toText(changed("phases.0.chefSpeed", 0)))[0], /Fase 1, velocidade do chef/);
 });
+
+test("the link of the questionnaire is optional and has the two words", () => {
+  const form = "https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url&entry.1=CODIGO&entry.2=INICIO";
+  assert.deepEqual(paths(changed("questionnaireUrl", form)), []);
+  for (const wrong of ["", null, "https://forms.gle/abc", form.replace("https", "http"), form.replace("CODIGO", "codigo"),
+    form.replace("&entry.2=INICIO", ""), form + "S", form + " ", form + "#x"]) {
+    assert.deepEqual(paths(changed("questionnaireUrl", wrong)), ["questionnaireUrl"], String(wrong));
+  }
+});
