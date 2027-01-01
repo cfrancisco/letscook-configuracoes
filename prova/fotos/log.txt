@@ -1,0 +1,10 @@
+participante while loading, participant buttons visible: false
+teste while loading, participant buttons visible: false
+teste list loaded, default chosen: false
+teste example chosen: true true
+participante list loaded, default chosen: false
+participante example chosen: true true
+participante https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1
+teste https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1&teste=1
+participante [Protocol] Study exemplo, version 1 (configuracao-exemplo-1), 2 phases.
+teste [Protocol] Study exemplo, version 1 (configuracao-exemplo-1), 2 phases.
