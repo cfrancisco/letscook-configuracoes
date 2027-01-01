@@ -1,18 +1,16 @@
 # Throwaway: plays the published game in Chrome. Never merge.
 name: Prova
 on: { push: { branches: [prova/jogar] } }
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   prova:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
+    strategy: { fail-fast: false, matrix: { roteiro: [prova] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir /tmp/run /tmp/out && cp prova/* /tmp/run 2>/dev/null; cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
-          timeout 2400 node prova.mjs 2>&1 | tee /tmp/out/log.txt
+          mkdir /tmp/run /tmp/out && cp prova/*.mjs /tmp/run; cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
+          timeout 4200 node ${{ matrix.roteiro }}.mjs 2>&1 | tee /tmp/out/log.txt
       - if: always()
-        run: |
-          rm -rf prova/fotos; mkdir -p prova/fotos && cp /tmp/out/* prova/fotos/ && git add -f prova/fotos
-          git -c user.name=prova -c user.email=prova@users.noreply.github.com commit -qm "Fotos da prova [skip ci]"
-          git push origin HEAD:${GITHUB_REF_NAME}
+        run: for f in /tmp/out/*; do base64 -w 60000 "$f" | while read -r l; do echo "ARQ $(basename "$f") $l"; done; done
