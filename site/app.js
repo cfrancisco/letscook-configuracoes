@@ -1,5 +1,6 @@
 import { participantLink, testLink } from "./links.js";
 import { describeOutfit, drawOutfit } from "./outfits.js";
+import { explainProfile, profileOf, SCALE, showScore } from "./profile.js";
 import {
   ASSISTANTS, assistantNames, check, describe, LETTUCE_POINTS, MAX_ASSISTANTS, nameOf, nameProblem, parse, toCode, toText,
 } from "./protocol.js";
@@ -98,10 +99,26 @@ function input(column, path, label) {
 
 function buildAssistants() {
   const names = assistantNames(config);
-  $("assistants").replaceChildren(headerRow("Nome", ASSISTANT_COLUMNS), element("tbody", {},
+  $("assistants").replaceChildren(headerRow("Nome", [...ASSISTANT_COLUMNS, { title: "Perfil", unit: "calculado" }]), element("tbody", {},
     ...names.map((name) => element("tr", {}, nameCell(name),
       ...ASSISTANT_COLUMNS.map((column) => element("td", {}, input(column, column.path(name), name + ", " + column.title),
-        ...(column.suggestion ? [suggestionButton(name)] : [])))))));
+        ...(column.suggestion ? [suggestionButton(name)] : []))), profileCell(name)))));
+}
+
+/** Only to read: where the helper stands among the ones of the main data collection. */
+function profileCell(name) {
+  const bar = element("span", { className: "profile-bar" },
+    ...SCALE.marks.map((mark) => {
+      const line = element("i", { title: mark.name });
+      line.style.left = mark.percent + "%";
+      return line;
+    }), element("b"));
+  bar.style.setProperty("--detractor", SCALE.detractorEnd + "%");
+  bar.style.setProperty("--facilitator", SCALE.facilitatorStart + "%");
+  bar.setAttribute("role", "img");
+  const cell = element("td", { className: "profile" }, element("span", { className: "profile-text" }), bar, element("small"));
+  cell.dataset.profile = name;
+  return cell;
 }
 
 /** The helpers of the game have only the name. A new one also has the outfit and two buttons. */
@@ -244,6 +261,16 @@ function refresh() {
     node.hidden = seconds === null || seconds === chopSeconds;
     node.textContent = "usar " + showNumber(seconds);
     node.setAttribute("aria-label", "Usar " + showNumber(seconds) + " s no corte de " + node.dataset.suggestion + ", conforme a velocidade");
+  }
+  for (const cell of document.querySelectorAll("[data-profile]")) {
+    const [text, bar, outside] = cell.children;
+    const profile = profileOf(config.assistants[cell.dataset.profile]);
+    text.textContent = profile ? showScore(profile.score) + " " + profile.group : "";
+    bar.hidden = !profile;
+    bar.setAttribute("aria-label", profile?.place ?? "");
+    bar.title = profile?.place ?? "";
+    bar.style.setProperty("--here", (profile?.percent ?? 0) + "%");
+    outside.textContent = profile?.outside ? profile.place : "";
   }
   for (const cell of document.querySelectorAll("[data-expiration]")) {
     cell.classList.toggle("unused", read(config, cell.dataset.expiration).expiration.enabled !== true);
@@ -503,6 +530,7 @@ function toast(text) {
 
 function connect() {
   document.addEventListener("input", onEdit);
+  $("profile-hint").textContent = explainProfile();
   $("new-assistant-form").addEventListener("submit", addAssistant);
   $("published").addEventListener("change", showLinks);
   $("upload").href = REPOSITORY + "/upload/master/configuracoes";
