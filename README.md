@@ -42,4 +42,11 @@ cp -R site _site && node scripts/check.mjs --publish _site/configuracoes
 npx serve _site
 ```
 
-As fontes Boogaloo e Atkinson Hyperlegible Next usam a licença OFL (`site/fontes/`).
+## Visual
+
+As cores, a fonte dos títulos e os botões seguem as telas do jogo. As cores ficam no começo de
+`site/style.css`.
+
+- **Fontes:** Boogaloo e Atkinson Hyperlegible Next, licença OFL (`site/fontes/`).
+- **Desenhos** (`site/imagens/`): recortados de `Assets/Art/UI/UndercookedIcons1.png`, do jogo. São do
+  Undercooked, de Dalton Lima, licença MIT (`site/imagens/LICENSE-undercooked.txt`).
