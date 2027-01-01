@@ -1,0 +1,21 @@
+# Throwaway: pictures and clicks of the page in Chrome. Never merge.
+name: Prova
+on: { push: { branches: [prova/link-de-teste] } }
+permissions: { contents: read }
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          cp -R site /tmp/depois && node scripts/check.mjs --publish /tmp/depois/configuracoes
+          mkdir /tmp/antes && git archive origin/master site | tar -x -C /tmp/antes --strip-components=1
+          cp -R /tmp/depois/configuracoes /tmp/antes/
+          mkdir /tmp/run && cp prova/prova.mjs /tmp/run && cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
+          mkdir /tmp/out
+          (python3 -m http.server 8001 -d /tmp/antes & python3 -m http.server 8002 -d /tmp/depois &) 2>/dev/null
+          sleep 1; node prova.mjs | tee /tmp/out/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: prova, path: /tmp/out }
