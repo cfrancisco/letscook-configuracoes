@@ -95,6 +95,22 @@ section { min-width: 0; padding: 20px 24px 22px; background: var(--paper); borde
 .published .hint { color: #d9d3c4; }
 .published select { color: var(--ink); }
 
+/* Two links that must not be swapped: a paper card for the participant, and a taped-off one for tests. */
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+.link { display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 12px; }
+.link h3 { margin: 0; font: 400 25px/1.1 "Boogaloo", sans-serif; letter-spacing: .3px; }
+.link p { margin: 6px 0 0; font-size: 15px; }
+.link .row { margin-top: auto; padding-top: 14px; }
+.link.participant { --focus: #0a6a86; color: var(--ink); background: var(--paper); border-top: 10px solid var(--leaf); }
+.link.participant h3 { color: var(--leaf); }
+.link.test {
+  background: repeating-linear-gradient(-45deg, var(--yolk) 0 12px, var(--night) 12px 24px) top / 100% 10px no-repeat;
+  border: 2px dashed var(--yolk);
+  border-top: 0;
+  padding-top: 26px;
+}
+.link.test h3 { color: var(--yolk); }
+
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 .field { display: grid; gap: 4px; font-weight: 700; font-size: 15px; }
@@ -236,5 +252,7 @@ aside { position: sticky; top: 0; max-height: 100vh; padding-bottom: 16px; overf
   .top { padding-inline: 16px; }
   .top::after { right: 16px; width: 66px; height: 54px; background: url("imagens/sopa.webp") 100% 100% / auto 54px no-repeat; }
   h1 { font-size: 46px; }
+  .links { grid-template-columns: 1fr; }
+  .link .button { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button.strong:hover { transform: none; } }

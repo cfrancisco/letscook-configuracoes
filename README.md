@@ -4,7 +4,9 @@ Página onde cada pesquisador monta a configuração do jogo
 [Let's Cook](https://github.com/cfrancisco/LetCook), e a pasta com as configurações publicadas.
 
 - Página: https://cfrancisco.github.io/letscook-configuracoes/
-- Link do jogo com uma configuração: `https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1`
+- Link do participante: `https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1`
+- Link de teste, só para pesquisadores: `https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1&teste=1`.
+  A tela inicial ganha o botão **Iniciar fase aleatória**, que vai direto a uma fase.
 
 **Tudo aqui é público.** Não coloque dados nem nomes de participantes.
 
@@ -26,7 +28,7 @@ Configuração que já foi usada com participantes não se edita: baixe outra co
 | Pasta | O que é |
 |---|---|
 | `configuracoes/` | Um arquivo por configuração publicada |
-| `site/` | A página. `protocol.js` tem as regras do arquivo e `padrao.json` é uma cópia do padrão do jogo |
+| `site/` | A página. `links.js` monta os links do jogo, `protocol.js` tem as regras do arquivo e `padrao.json` é uma cópia do padrão do jogo |
 | `scripts/check.mjs` | Confere os arquivos e gera a lista que a página mostra |
 | `tests/` | Testes das regras: `node --test` |
 
