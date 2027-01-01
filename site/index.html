@@ -69,10 +69,19 @@
 
       <section aria-labelledby="assistants-title">
         <h2 id="assistants-title">Ajudantes</h2>
-        <p class="hint">Valem para a sessão toda. A soma dos jogos precisa ser igual ao número de fases.</p>
+        <p class="hint">Valem para a sessão toda. A soma dos jogos precisa ser igual ao número de fases com ajudante.</p>
         <div class="scroll"><table id="assistants"></table></div>
         <p class="hint">Ao lado do tempo de corte há uma sugestão que combina com a velocidade: 6 dividido por ela, até 4 s.
           Ela só entra se você clicar.</p>
+        <form class="row" id="new-assistant-form">
+          <label class="field grow">Outro ajudante
+            <input id="new-assistant" type="text" autocomplete="off" maxlength="12" placeholder="Nome, até 12 letras">
+          </label>
+          <button class="button" id="add-assistant">Adicionar</button>
+        </form>
+        <p class="hint" id="new-assistant-problem" role="alert" hidden></p>
+        <p class="hint">As cores do chapéu e da roupa são sorteadas agora e ficam no arquivo: todos os participantes veem o
+          mesmo ajudante. São até 10, contando os 5 do jogo.</p>
       </section>
 
       <section aria-labelledby="options-title">
@@ -112,7 +121,9 @@
             <dt>Termina por</dt><dd>Por tempo, a fase dura o que você definir. Por pontos, ela só acaba quando o participante chega à meta, sem limite de tempo.</dd>
             <dt>Duração ou meta</dt><dd>Segundos, ou pontos. A meta precisa ser múltipla dos pontos por prato.</dd>
             <dt>Chef</dt><dd>Velocidade de caminhada do participante.</dd>
-            <dt>Ajudante</dt><dd>Velocidade do ajudante naquela fase, seja quem for. Vazio, cada um usa a própria.</dd>
+            <dt>Ajudante</dt><dd><b>Com:</b> o participante escolhe um, que usa os valores da tabela de cima. <b>Perfeito:</b> ele também escolhe, mas quem for escolhido nunca dorme e anda na velocidade 4. <b>Sem:</b> ninguém é escolhido nem perde um jogo, e o chef corta e entrega sozinho.</dd>
+            <dt>Velocidade do ajudante</dt><dd>Vale naquela fase, seja quem for. Vazio, cada um usa a própria (o perfeito, 4).</dd>
+            <dt>Passagem aberta</dt><dd>Tira as 2 mesas roxas da esquerda, e o chef passa para o outro lado. Na fase sem ajudante, é sempre aberta.</dd>
             <dt>Novo pedido a cada</dt><dd>Segundos entre um pedido e o seguinte.</dd>
             <dt>Pedidos ao mesmo tempo</dt><dd>Quantos cabem na tela de uma vez, de 1 a 5.</dd>
             <dt>Expira, prazo e perde</dt><dd>Ligado, cada pedido tem um prazo em segundos. Quando ele vence, o participante perde os pontos indicados e o prazo recomeça.</dd>
@@ -121,8 +132,6 @@
             <dt>Alface e pontos da alface</dt><dd>Ligada, 1 em cada 3 pedidos é de alface, em média, e o prato dela vale esses pontos. O ajudante não prepara alface, mas entrega o prato quando recebe o pedido.</dd>
           </dl>
         </details>
-        <p class="hint">Fase sem ajudante, ajudante perfeito e passagem aberta ainda não existem no jogo, por isso não
-          aparecem aqui.</p>
       </section>
     </main>
 

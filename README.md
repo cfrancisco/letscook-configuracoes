@@ -28,7 +28,7 @@ Configuração que já foi usada com participantes não se edita: baixe outra co
 | Pasta | O que é |
 |---|---|
 | `configuracoes/` | Um arquivo por configuração publicada |
-| `site/` | A página. `links.js` monta os links do jogo, `protocol.js` tem as regras do arquivo, `suggestion.js` sugere o tempo de corte e `padrao.json` é uma cópia do padrão do jogo |
+| `site/` | A página. `links.js` monta os links do jogo, `protocol.js` tem as regras do arquivo, `suggestion.js` sugere o tempo de corte, `outfits.js` sorteia as cores dos ajudantes novos e `padrao.json` é uma cópia do padrão do jogo |
 | `scripts/check.mjs` | Confere os arquivos e gera a lista que a página mostra |
 | `tests/` | Testes das regras: `node --test` |
 

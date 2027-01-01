@@ -30,7 +30,7 @@ for (const [path, value] of [
   ["phases.0.end.seconds", 90.5], ["phases.0.end.type", "ambos"], ["phases.0.end.targetScore", 60],
   ["phases.0.chefSpeed", "4"], ["phases.0.assistantSpeed", -1], ["phases.0.orders.maxConcurrent", 6],
   ["phases.0.orders.intervalSeconds", 0], ["phases.0.expiration.penalty", -10], ["phases.0.pointsPerPlate", 0],
-  ["phases.0.speedBonus", true], ["phases.0.lettuce", 1], ["phases.0.lettucePoints", 15], ["phases.0.hasAssistant", false], ["phases.1.index", 5],
+  ["phases.0.speedBonus", true], ["phases.0.lettuce", 1], ["phases.0.lettucePoints", 15], ["phases.1.index", 5],
   ["phases.0.chefsSpeed", 4],
 ]) {
   test("refuses " + path + " = " + JSON.stringify(value), () => assert.deepEqual(paths(changed(path, value)), [path]));
@@ -45,6 +45,78 @@ test("a missing field is a structural problem", () => {
 
 test("the games of the assistants add up to the number of phases", () => {
   assert.deepEqual(paths(changed((config) => config.phases.pop())), ["gamesPerAssistant"]);
+});
+
+/** A phase without a helper, as the page writes it. Eva plays one less. */
+const alone = { hasAssistant: false, perfectAssistant: false, openPassage: true, assistantSpeed: null };
+
+test("the games add up to the phases with a helper", () => {
+  const config = changed((c) => Object.assign(c.phases[2], alone));
+  assert.deepEqual(paths(config), ["gamesPerAssistant"]);
+  config.gamesPerAssistant.Eva = 1;
+  assert.deepEqual(check(config), { problems: [], warnings: [] });
+});
+
+for (const [field, value] of [["openPassage", false], ["assistantSpeed", 4], ["perfectAssistant", true]]) {
+  test("refuses " + field + " = " + value + " in a phase without a helper", () => {
+    assert.deepEqual(paths(changed((c) => Object.assign(c.phases[2], alone, { [field]: value }))), ["phases.2." + field]);
+  });
+}
+
+test("without a helper in any phase, the training has none", () => {
+  const config = changed((c) => {
+    for (const phase of c.phases) Object.assign(phase, alone);
+    for (const name of Object.keys(c.gamesPerAssistant)) c.gamesPerAssistant[name] = 0;
+  });
+  assert.deepEqual(paths(config), ["training.hasAssistant"]);
+  Object.assign(config.training, alone);
+  assert.deepEqual(paths(config), []);
+});
+
+test("a helper can be perfect, and the passage open, in any phase", () => {
+  assert.deepEqual(paths(changed("phases.0.perfectAssistant", true)), []);
+  assert.deepEqual(paths(changed("training.openPassage", true)), []);
+});
+
+const withNew = (name, values = {}, games = 0) => changed((c) => {
+  c.gamesPerAssistant[name] = games;
+  c.gamesPerAssistant.Ana -= games;
+  c.assistants[name] = { speed: 2, sleepChance: 0.2, chopSeconds: 3, helpFace: "Happy",
+    outfit: { hat: "#7B3FE4", clothes: "#F4F1EA" }, ...values };
+});
+
+test("a new helper has a name, games and an outfit", () => {
+  assert.deepEqual(check(withNew("Fábio", {}, 1)), { problems: [], warnings: [] });
+  assert.match(check(withNew("Fábio")).warnings.join(), /^Fábio tem 0 jogos/);
+  assert.deepEqual(paths(withNew("Fábio", { outfit: { hat: "roxo", clothes: "#F4F1EA" } })), ["assistants.Fábio.outfit.hat"]);
+  assert.deepEqual(paths(withNew("Fábio", { outfit: null })), ["assistants.Fábio.outfit"]);
+  const config = withNew("Fábio");
+  delete config.gamesPerAssistant.Fábio;
+  assert.deepEqual(paths(config), ["gamesPerAssistant.Fábio"]);
+});
+
+// The same names as AddedAssistantsTests.cs, in the game.
+for (const name of ["Maria Clara", "Ana-Júlia", "Zé"]) {
+  test("accepts the name " + name, () => assert.deepEqual(paths(withNew(name)), []));
+}
+for (const name of ["", "Ana;2", " Zé", "Zé ", "Robô3", "Maximiliano Jr", "Zoë", "ana"]) {
+  test("refuses the name '" + name + "'", () => assert.deepEqual(paths(withNew(name)), ["assistants." + name]));
+}
+
+test("ten helpers are the maximum", () => {
+  const config = withNew("Fábio");
+  for (const name of ["Gabi", "Hugo", "Iara", "João"]) {
+    config.gamesPerAssistant[name] = 0;
+    config.assistants[name] = config.assistants.Fábio;
+  }
+  assert.deepEqual(paths(config), []);
+  config.gamesPerAssistant.Lia = 0;
+  config.assistants.Lia = config.assistants.Fábio;
+  assert.deepEqual(paths(config), ["assistants"]);
+});
+
+test("the helpers of the game have no outfit in the file", () => {
+  assert.deepEqual(paths(changed((c) => { c.assistants.Ana.outfit = { hat: "#7B3FE4", clothes: "#F4F1EA" }; })), ["assistants.Ana.outfit"]);
 });
 
 test("a phase can end by score, in multiples of the points per plate", () => {

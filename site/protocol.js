@@ -3,14 +3,22 @@
 // They mirror Assets/Scripts/Protocol/ProtocolReader.cs in the game (contract:
 // specs/001-config-geral-pesquisa/contracts/protocol.md). The game checks everything again.
 
+/** The helpers of the game, always in the file. Any other name is one that a researcher added. */
 export const ASSISTANTS = ["Ana", "Breno", "Carlos", "Danilo", "Eva"];
+export const MAX_ASSISTANTS = 10;
 export const HELP_FACES = ["Happy", "Confused", "Angry"];
 export const MAX_ORDERS = 5;
 /** What the page writes when the lettuce is turned on. */
 export const LETTUCE_POINTS = 15;
 const MAX_INT = 2147483647;
+// Only letters that the fonts of the game have. The name also goes to the CSV, separated by ";".
+const LETTERS = "[A-Za-záàâãçéêíóôõúüÁÀÂÃÇÉÊÍÓÔÕÚÜ]+";
+const ASSISTANT_NAME = new RegExp("^(?=.{1,12}$)" + LETTERS + "([ -]" + LETTERS + ")*$");
 
 const PHASE_LABELS = {
+  "hasAssistant": "ajudante na fase",
+  "perfectAssistant": "ajudante perfeito",
+  "openPassage": "passagem aberta",
   "end": "fim da fase",
   "end.type": "como a fase termina",
   "end.seconds": "duração",
@@ -51,6 +59,18 @@ export function describe(path) {
   return path;
 }
 
+/** The helpers of the game and then the added ones, in the order of the selection screen. */
+export function assistantNames(config) {
+  return [...ASSISTANTS, ...Object.keys(config.assistants).filter((name) => !ASSISTANTS.includes(name))];
+}
+
+/** What is wrong with the name of a new helper. Null when it can be used. */
+export function nameProblem(name, others) {
+  if (!ASSISTANT_NAME.test(name)) return "o nome precisa ter de 1 a 12 letras, com espaço ou hífen só no meio";
+  const taken = others.some((other) => other.toLowerCase() === name.toLowerCase());
+  return taken ? "já existe um ajudante com este nome" : null;
+}
+
 /**
  * Lists everything that would keep the game from starting. Each problem has the path of the
  * field, a message, and "structural": true when a field is missing, unknown or of the wrong
@@ -79,14 +99,27 @@ export function check(config) {
   const games = root.object("gamesPerAssistant");
   const assistants = root.object("assistants");
   let totalGames = 0;
-  for (const name of ASSISTANTS) {
+  const names = isObject(config.assistants) ? assistantNames(config) : ASSISTANTS;
+  names.forEach((name, i) => {
+    const isNew = i >= ASSISTANTS.length;
+    const problem = isNew ? nameProblem(name, names.slice(0, i)) : null;
+    if (problem) assistants.problem(name, problem, true);
     totalGames += games.integer(name, 0) ?? 0;
     const assistant = assistants.object(name);
     assistant.positive("speed");
     assistant.chance("sleepChance");
     assistant.positive("chopSeconds");
     assistant.choice("helpFace", HELP_FACES);
+    if (isNew) {
+      const outfit = assistant.object("outfit");
+      outfit.color("hat");
+      outfit.color("clothes");
+      outfit.finish();
+    }
     assistant.finish();
+  });
+  if (names.length > MAX_ASSISTANTS) {
+    add("assistants", "o máximo é " + MAX_ASSISTANTS + " ajudantes, contando os " + ASSISTANTS.length + " do jogo", true);
   }
   games.finish();
   assistants.finish();
@@ -112,19 +145,33 @@ export function check(config) {
   });
   root.finish();
 
-  if (problems.length === 0 && totalGames !== phases.length) {
-    add("gamesPerAssistant", "a soma dos jogos (" + totalGames + ") precisa ser igual ao número de fases (" + phases.length + ")");
+  if (problems.length > 0) return { problems, warnings };
+
+  const withAssistant = phases.filter((phase) => phase.hasAssistant).length;
+  if (totalGames !== withAssistant) {
+    add("gamesPerAssistant", "a soma dos jogos (" + totalGames + ") precisa ser igual ao número de fases com ajudante (" +
+      withAssistant + ")");
+  } else if (withAssistant === 0 && config.training.hasAssistant) {
+    add("training.hasAssistant", "nenhuma fase tem ajudante, então o treino também precisa ser sem ajudante");
+  }
+  for (const name of names.slice(ASSISTANTS.length)) {
+    if (config.gamesPerAssistant[name] === 0) warnings.push(name + " tem 0 jogos, então não pode ser escolhido.");
   }
   return { problems, warnings };
 }
 
 function checkPhase(phase, path, warnings) {
-  phase.only("hasAssistant", true);
-  phase.only("perfectAssistant", false);
-  phase.only("openPassage", false);
-
+  const hasAssistant = phase.boolean("hasAssistant");
+  const perfect = phase.boolean("perfectAssistant");
+  const openPassage = phase.boolean("openPassage");
   phase.positive("chefSpeed");
-  phase.positive("assistantSpeed", { orNull: true });
+  const assistantSpeed = phase.positive("assistantSpeed", { orNull: true });
+  // The form of the page always writes these three together.
+  if (hasAssistant === false) {
+    if (openPassage === false) phase.problem("openPassage", "a fase sem ajudante precisa da passagem aberta", true);
+    if (typeof assistantSpeed === "number") phase.problem("assistantSpeed", "a fase não tem ajudante; use null", true);
+    if (perfect) phase.problem("perfectAssistant", "a fase não tem ajudante; use false", true);
+  }
   const points = phase.integer("pointsPerPlate", 1);
   const bonus = phase.boolean("speedBonus");
 
@@ -257,11 +304,11 @@ function section(source, prefix, add) {
       problem(field, "use " + options.join(", "), true);
       return undefined;
     },
-    /** Fields of the contract that this version of the game can't play yet. */
-    only(field, available) {
+    color(field) {
       const value = take(field);
-      if (value === undefined || value === available) return;
-      problem(field, "ainda não existe nesta versão do jogo; use " + available, true);
+      if (value === undefined || (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value))) return value;
+      problem(field, "precisa ser uma cor como #7B3FE4", true);
+      return undefined;
     },
   };
 }
