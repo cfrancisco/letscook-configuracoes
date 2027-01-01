@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { check, nameOf, parse, toCode, toText } from "../site/protocol.js";
+import { check, nameOf, parse, toCode, toText, withNewFields } from "../site/protocol.js";
 import { checkFile } from "../scripts/check.mjs";
 
 const text = readFileSync(new URL("../site/padrao.json", import.meta.url), "utf8");
@@ -41,6 +41,14 @@ test("a missing field is a structural problem", () => {
   assert.equal(problems.length, 1);
   assert.equal(problems[0].structural, true);
   assert.equal(problems[0].label, "Fase 3, velocidade do chef");
+});
+
+test("a file made before the delivery on the chef's side stays valid", () => {
+  const old = changed((config) => { for (const phase of [config.training, ...config.phases]) delete phase.chefDelivery; });
+  assert.deepEqual(check(old), { problems: [], warnings: [] });
+  assert.deepEqual(withNewFields(old).phases.map((phase) => phase.chefDelivery), Array(10).fill(false));
+  assert.deepEqual(paths(changed("phases.1.chefDelivery", true)), []);
+  assert.deepEqual(paths(changed("phases.1.chefDelivery", "sim")), ["phases.1.chefDelivery"]);
 });
 
 test("the games of the assistants add up to the number of phases", () => {
