@@ -1,14 +1,10 @@
 import { chromium } from "playwright";
-const J="https://cfrancisco.github.io/LetCook/";
-const b=await chromium.launch({args:["--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
-for (const [n,q] of [["exemplo","?config=configuracao-exemplo-1"],["teste","?config=configuracao-exemplo-1&teste=1"],["inexistente","?config=configuracao-nao-existe-1"]]) {
-  const p=await b.newPage({viewport:{width:1280,height:760}}); const reqs=[];
-  p.on("pageerror",e=>console.log(n,"ERR",e.message)); p.on("response",r=>{if(/workers\.dev|configuracoes/.test(r.url())) reqs.push(r.status()+" "+r.url());});
-  p.on("console",m=>{if(/Protocol|versi|Version/i.test(m.text())) console.log(n,"console",m.text().slice(0,200));});
-  await p.goto(J+q);
-  await p.waitForFunction(()=>document.querySelector("#unity-loading-bar").style.display==="none",null,{timeout:240000}).catch(e=>console.log(n,"não abriu em 4 min"));
-  await p.waitForTimeout(n==="inexistente"?500:20000);
-  console.log(n,reqs, "problema:",await p.evaluate(()=>{const e=document.querySelector("#config-problem");return getComputedStyle(e).display==="none"?null:e.innerText}), "config na página:", await p.evaluate(()=>window.letsCookConfig&&[window.letsCookConfig.name,window.letsCookConfig.text.length]));
-  console.log("ARQ "+n+" "+(await p.screenshot({type:"jpeg",quality:70})).toString("base64")); await p.close();
-}
+const b=await chromium.launch(); const c=await b.newContext({viewport:{width:1280,height:860}}); const p=await c.newPage(); p.on("pageerror",e=>console.log("PROVA ERR",e.message));
+for (let i=0;i<20;i++){ await p.goto("https://cfrancisco.github.io/letscook-configuracoes/?"+Date.now()); if(await p.$("#publish-dialog")) break; await p.waitForTimeout(5000); }
+await p.waitForTimeout(1500);
+console.log("PROVA lista",await p.$$eval("#published option",o=>o.map(x=>x.textContent)));
+await p.selectOption("#published","configuracao-exemplo-1"); p.once("dialog",d=>d.accept()); await p.click("#use-as-base"); await p.waitForTimeout(800); console.log("PROVA base",await p.textContent("#file-name"),await p.isEnabled("#publish"));
+await p.fill("#author","Prova"); await p.click("#publish"); await p.fill("#password","senha-errada"); await p.click("#publish-confirm"); await p.waitForSelector("#publish-error:not([hidden])"); console.log("PROVA aviso",await p.textContent("#publish-error"));
+console.log("ARQ publicada "+(await p.screenshot({type:"jpeg",quality:70})).toString("base64"));
+const [j]=await Promise.all([c.waitForEvent("page"),p.evaluate(()=>{document.querySelector("#publish-dialog").close();window.open("https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1")})]); await j.waitForFunction(()=>window.letsCookConfig,null,{timeout:30000}); console.log("PROVA jogo recebeu",await j.evaluate(()=>letsCookConfig.name));
 await b.close();
