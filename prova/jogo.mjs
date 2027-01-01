@@ -8,7 +8,7 @@ export async function abrir(config, nome) {
   page.on("pageerror", (e) => console.log("ERRO", e.message.slice(0, 300)));
   page.on("console", (m) => { const l = m.text().trim().split("\n")[0].slice(0, 220); linhas.push(l); appendFileSync("/tmp/out/console-" + nome + ".txt", ((Date.now() - t0) / 1000).toFixed(1) + " " + l + "\n"); });
   page.on("download", async (d) => { const f = "/tmp/out/" + nome + "_" + d.suggestedFilename(); await d.saveAs(f); arquivos.push(f); console.log("BAIXOU", d.suggestedFilename()); });
-  if (config) await page.route(/configuracao-prova-/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(config) }));
+  if (config) await page.route(/configuracoes\/configuracao-prova-/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(config) }));
   let n = 0;
   const g = { page, browser, linhas, arquivos,
     diz: (s) => console.log(((Date.now() - t0) / 1000).toFixed(0) + "s", s),
