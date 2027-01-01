@@ -1,0 +1,16 @@
+name: Prova do servidor publicado (não juntar à master)
+on:
+  push:
+    branches: [prova/publicar]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright && sudo npx playwright install-deps chromium >/dev/null && npx playwright install chromium >/dev/null
+      - run: node prova/prova.mjs
