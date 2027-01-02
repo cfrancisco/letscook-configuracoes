@@ -7,5 +7,8 @@ export const GAME = "https://cfrancisco.github.io/LetCook/";
  */
 export const participantLink = (name) => name ? GAME + "?config=" + encodeURIComponent(name) : null;
 
-/** The researcher's link, which has the button "Iniciar fase aleatória". */
-export const testLink = (name) => name ? participantLink(name) + "&teste=1" : GAME;
+/** The researcher's link: it has the button "Iniciar fase aleatória", and its sessions are marked as test. */
+export const testLink = (name) => name ? participantLink(name) + "&teste=1" : GAME + "?teste=1";
+
+/** Opens what draft.js left in this browser. In any other, the game says so and doesn't start. */
+export const DRAFT_LINK = GAME + "?config=rascunho";

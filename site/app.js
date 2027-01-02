@@ -1,4 +1,5 @@
-import { participantLink, testLink } from "./links.js";
+import { draftOf, saveDraft } from "./draft.js";
+import { DRAFT_LINK, participantLink, testLink } from "./links.js";
 import { describeOutfit, drawOutfit } from "./outfits.js";
 import { explainProfile, profileOf, SCALE, showScore } from "./profile.js";
 import {
@@ -342,6 +343,8 @@ function refreshTicket() {
       })),
     ...list("warnings", "Vale conferir", grouped(warnings).map((text) => element("li", { textContent: text }))));
   $("publish").disabled = taken || problems.length > 0;
+  // Less strict than publishing: a published one can be tested again, and a name isn't needed.
+  $("test-draft").disabled = check(draftOf(config)).problems.length > 0;
   $("download").disabled = problems.length > 0;
 }
 
@@ -523,6 +526,18 @@ function showLinks() {
     : "Escolha uma configuração na lista. O padrão do jogo sempre mostra o botão de teste.";
   if (name) $("play").href = participantLink(name);
   $("play-test").href = testLink(name);
+  $("play-test").textContent = name ? "Testar a publicada" : "Testar o padrão do jogo";
+}
+
+/** Opens the game with what is on the screen. Each click replaces the draft before it. */
+function testDraft() {
+  try {
+    saveDraft(localStorage, config);
+  } catch (error) {
+    console.error("rascunho", error);
+    return toast("Este navegador não deixou guardar o rascunho. Tente fora da janela anônima.");
+  }
+  open(DRAFT_LINK, "_blank", "noopener");
 }
 
 async function copy(link, message) {
@@ -609,6 +624,7 @@ function connect() {
   for (const id of ["copy-link", "done-copy"]) $(id).addEventListener("click", copyParticipant);
   for (const id of ["copy-test-link", "done-copy-test"]) $(id).addEventListener("click", copyTest);
 
+  $("test-draft").addEventListener("click", testDraft);
   $("publish").addEventListener("click", openPublish);
   $("publish-form").addEventListener("submit", confirmPublish);
   for (const id of ["publish-cancel", "done-close"]) $(id).addEventListener("click", () => $("publish-dialog").close());
@@ -662,6 +678,7 @@ async function start() {
     console.error("padrao.json", error);
     $("file-problems").textContent = "Não consegui carregar os valores padrão. Recarregue a página para tentar de novo.";
     $("file-problems").hidden = false;
+    $("test-draft").disabled = true;
     $("publish").disabled = true;
     $("download").disabled = true;
     return;
