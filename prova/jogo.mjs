@@ -5,13 +5,8 @@ const TIPOS = { html: "text/html", js: "text/javascript", css: "text/css", json:
 export async function navegador(escala, tela = { width: 1280, height: 760 }) {
   const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio"] });
   const context = await browser.newContext({ viewport: tela, deviceScaleFactor: escala, acceptDownloads: true, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
-  const pasta = (base, dir) => context.route(base + "**", async (r) => { const u = new URL(r.request().url()); const f = dir + (decodeURIComponent(u.pathname.slice(new URL(base).pathname.length)) || "index.html");
-    existsSync(f) ? r.fulfill({ path: f, contentType: TIPOS[f.split(".").pop()] ?? "application/octet-stream" }) : r.fulfill({ status: 404, body: "" }); });
-  await pasta("https://cfrancisco.github.io/LetCook/", process.env.RAIZ + "/jogo/");
-  await pasta("https://cfrancisco.github.io/letscook-configuracoes/", process.env.RAIZ + "/pagina/site/");
-  const pedidos = [];
-  await context.route("https://letscook.francisco-a-cabelo.workers.dev/**", (r) => { const u = new URL(r.request().url()); pedidos.push(r.request().method() + " " + u.pathname);
-    return u.pathname === "/api/configuracoes" ? r.fulfill({ json: { configs: [{ name: "configuracao-exemplo-1" }] }, headers: { "access-control-allow-origin": "*" } }) : r.abort(); });
+  // Nada interceptado: a pagina, o jogo e o servidor publicados.
+  const pedidos = []; context.on("response", (r) => { const u = new URL(r.url()); if (u.hostname.startsWith("letscook.") && r.request().method() !== "OPTIONS") pedidos.push(r.request().method() + " " + u.pathname + " " + r.status()); });
   return { browser, context, pedidos };
 }
 export function ligar(browser, page, nome) {
