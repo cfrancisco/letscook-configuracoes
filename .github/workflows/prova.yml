@@ -1,0 +1,15 @@
+# Throwaway: pictures of the page in Chrome. Never merge.
+name: Prova
+on: { push: { branches: [prova/pagina-em-passos] } }
+permissions: { contents: read }
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/run /tmp/out && cp prova/*.mjs /tmp/run; cd /tmp/run && npm init -y >/dev/null && npm i playwright-core@1.63.0 >/dev/null
+          timeout 1000 node prova.mjs 2>&1 | tee /tmp/out/log.txt
+      - if: always()
+        run: for f in /tmp/out/*; do base64 -w 60000 "$f" | while read -r l; do echo "ARQ $(basename "$f") $l"; done; done
