@@ -49,6 +49,8 @@ test("the bar has the classic helpers in order", () => {
 });
 
 test("the explanation has the formula with its own numbers", () => {
-  assert.match(explainProfile(), /4 × 0,9 \+ 1 = 4,6/);
-  assert.match(explainProfile(), /Breno e Eva −0,6, Carlos 1,6, Danilo 3,1, Ana 4,6/);
+  const { rule, details } = explainProfile();
+  assert.match(rule, /4 × 0,9 \+ 1 = 4,6/);
+  assert.match(rule, /entre os dois é neutro\.$/);
+  assert.match(details, /^Os riscos da barra .*Breno e Eva −0,6, Carlos 1,6, Danilo 3,1, Ana 4,6/);
 });

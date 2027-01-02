@@ -18,15 +18,31 @@
     <main>
       <noscript><p class="notice">Esta página precisa de JavaScript para funcionar.</p></noscript>
 
-      <section class="published" aria-labelledby="published-title">
-        <h2 id="published-title">Usar uma configuração pronta</h2>
+      <!-- app.js shows one view at a time: the entry, "#pronta" or "#nova". -->
+      <section class="entry" data-view="" aria-labelledby="entry-title">
+        <h2 id="entry-title">O que você quer fazer?</h2>
+        <div class="choices">
+          <a class="choice ready" href="#pronta">
+            <b>Pegar link ou testar uma configuração pronta</b>
+            <span>Para mandar ao participante, ou para abrir no jogo uma que já foi publicada.</span>
+          </a>
+          <a class="choice new" href="#nova">
+            <b>Criar nova configuração</b>
+            <span>Em 5 passos. Comece do padrão do jogo ou de uma que já existe, e publique no fim.</span>
+          </a>
+        </div>
+      </section>
+
+      <p class="back" data-view="pronta nova" hidden><a class="button" href="#">Voltar ao começo</a></p>
+
+      <section class="published" data-view="pronta" aria-labelledby="published-title" hidden>
+        <h2 id="published-title">Pegar link ou testar</h2>
         <div class="row">
           <label class="field grow">Configuração
             <select id="published"></select>
           </label>
-          <button class="button" type="button" id="use-as-base">Usar como base</button>
         </div>
-        <p class="hint" id="published-error" role="alert" hidden>Não consegui carregar a lista de configurações
+        <p class="hint published-error" role="alert" hidden>Não consegui carregar a lista de configurações
           publicadas. Recarregue a página para tentar de novo.</p>
         <div class="links">
           <div class="link participant">
@@ -39,8 +55,8 @@
           </div>
           <div class="link test">
             <h3>Só para testar</h3>
-            <p>Abre a configuração escolhida acima, sem o que você mudar nesta página. Tem o botão “Iniciar fase
-              aleatória”, que vai direto a uma fase. Os resultados saem marcados como teste: não mande ao participante.</p>
+            <p>Abre a configuração escolhida acima. Tem o botão “Iniciar fase aleatória”, que vai direto a uma
+              fase. Os resultados saem marcados como teste: não mande ao participante.</p>
             <div class="row">
               <a class="button" id="play-test" target="_blank" rel="noopener">Testar o padrão do jogo</a>
               <button class="button" type="button" id="copy-test-link">Copiar link de teste</button>
@@ -49,8 +65,27 @@
         </div>
       </section>
 
-      <section aria-labelledby="name-title">
-        <h2 id="name-title">Nome</h2>
+      <section data-view="nova" aria-labelledby="base-title" hidden>
+        <h2 id="base-title"><span class="step"><span class="sr">Passo </span>1</span> Carregar Configuração</h2>
+        <p class="hint">Escolha de onde partir. Você muda uma cópia: a que já foi publicada continua igual.</p>
+        <div class="row">
+          <label class="field grow">Configuração
+            <select id="base"></select>
+          </label>
+          <button class="button" type="button" id="load-base">Carregar</button>
+          <span class="or">ou</span>
+          <label class="button file">Abrir um arquivo
+            <input id="open-file" type="file" accept=".json,application/json">
+          </label>
+        </div>
+        <p class="loaded" role="status">Carregada agora: <b id="loaded"></b></p>
+        <p class="hint published-error" role="alert" hidden>Não consegui carregar a lista de configurações
+          publicadas. Recarregue a página para tentar de novo.</p>
+        <div id="file-problems" class="notice" role="alert" hidden></div>
+      </section>
+
+      <section data-view="nova" aria-labelledby="name-title" hidden>
+        <h2 id="name-title"><span class="step"><span class="sr">Passo </span>2</span> Nome</h2>
         <div class="row">
           <label class="field grow">Seu nome ou o do estudo
             <input id="author" type="text" autocomplete="off" maxlength="60" placeholder="Adriana">
@@ -58,23 +93,18 @@
           <label class="field small">Número
             <input data-path="configVersion" data-number type="text" inputmode="numeric" autocomplete="off">
           </label>
-          <span class="or">ou</span>
-          <label class="button file">Abrir um arquivo
-            <input id="open-file" type="file" accept=".json,application/json">
-          </label>
         </div>
         <p class="hint">O participante vê este nome no endereço do jogo, então evite palavras que revelem a condição do
           experimento. Para mudar uma configuração que já foi usada, crie outra com um número novo.</p>
-        <div id="file-problems" class="notice" role="alert" hidden></div>
       </section>
 
-      <section aria-labelledby="assistants-title">
-        <h2 id="assistants-title">Ajudantes</h2>
+      <section data-view="nova" aria-labelledby="assistants-title" hidden>
+        <h2 id="assistants-title"><span class="step"><span class="sr">Passo </span>3</span> Ajudantes</h2>
         <p class="hint">Valem para a sessão toda. A soma dos jogos precisa ser igual ao número de fases com ajudante.</p>
         <div class="scroll"><table id="assistants"></table></div>
         <p class="hint">Ao lado do tempo de corte há uma sugestão que combina com a velocidade: 6 dividido por ela, até 4 s.
           Ela só entra se você clicar.</p>
-        <p class="hint" id="profile-hint"></p>
+        <p class="hint"><b id="profile-rule"></b> <span id="profile-details"></span></p>
         <form class="row" id="new-assistant-form">
           <label class="field grow">Outro ajudante
             <input id="new-assistant" type="text" autocomplete="off" maxlength="12" placeholder="Nome, até 12 letras">
@@ -84,10 +114,16 @@
         <p class="hint" id="new-assistant-problem" role="alert" hidden></p>
         <p class="hint">As cores do chapéu e da roupa são sorteadas agora e ficam no arquivo: todos os participantes veem o
           mesmo ajudante. São até 10, contando os 5 do jogo.</p>
+        <figure>
+          <img src="imagens/ajudantes.webp" width="960" height="540" loading="lazy"
+            alt="Dez ajudantes em duas fileiras, cada um com uma cor de chapéu e de roupa.">
+          <figcaption>Embaixo, os 5 do jogo: Ana, Breno, Carlos, Danilo e Eva. Em cima, um exemplo de 5 novos, com cores
+            sorteadas.</figcaption>
+        </figure>
       </section>
 
-      <section aria-labelledby="options-title">
-        <h2 id="options-title">Na cozinha</h2>
+      <section data-view="nova" aria-labelledby="options-title" hidden>
+        <h2 id="options-title"><span class="step"><span class="sr">Passo </span>4</span> Mudanças no Ambiente</h2>
         <div class="options">
           <div class="option">
             <label class="switch"><input type="checkbox" data-path="lastDeliveriesPanel.enabled"> Painel das últimas entregas</label>
@@ -103,17 +139,21 @@
               <input id="lettuce-points" data-number type="text" inputmode="numeric" autocomplete="off"> pontos
             </label>
           </div>
+          <div class="option">
+            <label class="switch"><input type="checkbox" id="chef-delivery"> Entrega do lado do cozinheiro em todas as fases</label>
+            <p>Um segundo balcão de entrega fica na parede da esquerda. O cozinheiro entrega sem depender do ajudante, e o
+              outro balcão continua lá.</p>
+          </div>
         </div>
-        <p class="hint">Para ligar a alface só em algumas fases, ou no treino, use a coluna dela na tabela abaixo.</p>
+        <p class="hint">Para ligar a alface ou esta entrega só em algumas fases, ou no treino, use as colunas delas no
+          passo 5.</p>
       </section>
 
-      <section aria-labelledby="phases-title">
-        <div class="heading">
-          <h2 id="phases-title">Fases</h2>
-          <label class="field inline">Quantas, de 1 a 50, sem contar o treino
-            <input id="phase-count" data-number type="text" inputmode="numeric" autocomplete="off">
-          </label>
-        </div>
+      <section data-view="nova" aria-labelledby="phases-title" hidden>
+        <h2 id="phases-title"><span class="step"><span class="sr">Passo </span>5</span> Fases</h2>
+        <label class="field inline count">Quantas, de 1 a 50, sem contar o treino
+          <input id="phase-count" data-number type="text" inputmode="numeric" autocomplete="off">
+        </label>
         <p class="hint">O que você digitar em “Todas” vale para todas as fases, menos o treino. As células
           <span class="swatch">amarelas</span> estão diferentes do padrão do jogo.</p>
         <div class="scroll"><table id="phases"></table></div>
@@ -123,10 +163,10 @@
             <dt>Termina por</dt><dd>Por tempo, a fase dura o que você definir. Por pontos, ela só acaba quando o participante chega à meta, sem limite de tempo.</dd>
             <dt>Duração ou meta</dt><dd>Segundos, ou pontos. A meta precisa ser múltipla dos pontos por prato.</dd>
             <dt>Chef</dt><dd>Velocidade de caminhada do participante.</dd>
-            <dt>Ajudante</dt><dd><b>Com:</b> o participante escolhe um, que usa os valores da tabela de cima. <b>Perfeito:</b> ele também escolhe, mas quem for escolhido nunca dorme e anda na velocidade 4. <b>Sem:</b> ninguém é escolhido nem perde um jogo, e o chef corta e entrega sozinho.</dd>
+            <dt>Ajudante</dt><dd><b>Com:</b> o participante escolhe um, que usa os valores do passo 3. <b>Perfeito:</b> ele também escolhe, mas quem for escolhido nunca dorme e anda na velocidade 4. <b>Sem:</b> ninguém é escolhido nem perde um jogo, e o chef corta e entrega sozinho.</dd>
             <dt>Velocidade do ajudante</dt><dd>Vale naquela fase, seja quem for. Vazio, cada um usa a própria (o perfeito, 4).</dd>
             <dt>Passagem aberta</dt><dd>Tira as 2 mesas roxas da esquerda, e o chef passa para o outro lado. Na fase sem ajudante, é sempre aberta.</dd>
-            <dt>Entrega do lado do chef</dt><dd>Põe um segundo balcão de entrega na parede da esquerda, do lado do chef, e ele entrega sem depender do ajudante. O outro continua lá.</dd>
+            <dt>Entrega do lado do cozinheiro</dt><dd>Põe um segundo balcão de entrega na parede da esquerda, do lado do chef, e ele entrega sem depender do ajudante. O outro continua lá.</dd>
             <dt>Novo pedido a cada</dt><dd>Segundos entre um pedido e o seguinte.</dd>
             <dt>Pedidos ao mesmo tempo</dt><dd>Quantos cabem na tela de uma vez, de 1 a 5.</dd>
             <dt>Expira, prazo e perde</dt><dd>Ligado, cada pedido tem um prazo em segundos. Quando ele vence, o participante perde os pontos indicados e o prazo recomeça.</dd>
@@ -138,7 +178,7 @@
       </section>
     </main>
 
-    <aside aria-label="Resumo da configuração">
+    <aside data-view="nova" aria-label="Resumo da configuração" hidden>
       <div class="ticket">
         <p class="ticket-label">Configuração</p>
         <p class="ticket-name" id="file-name"></p>
@@ -148,7 +188,7 @@
         <p class="hint">Abre o jogo com o que está na tela, só neste navegador. Os resultados saem marcados como teste.</p>
         <button class="button strong wide" type="button" id="publish">Publicar</button>
         <button class="button wide" type="button" id="download">Só baixar o arquivo</button>
-        <p class="ticket-foot">O que você publica fica público. Não escreva nada sobre participantes.</p>
+        <p class="ticket-foot">O que você publica fica público.</p>
       </div>
       <button class="button quiet" type="button" id="restart">Recomeçar do padrão do jogo</button>
     </aside>
@@ -188,7 +228,7 @@
           <button class="button" type="button" id="done-copy-test">Copiar link de teste</button>
         </div>
       </div>
-      <p class="hint">Os dois continuam no começo desta página, na lista de configurações.</p>
+      <p class="hint">Os dois ficam guardados no começo da página, em “Pegar link ou testar uma configuração pronta”.</p>
       <div class="row"><button class="button" type="button" id="done-close">Fechar</button></div>
     </div>
   </dialog>

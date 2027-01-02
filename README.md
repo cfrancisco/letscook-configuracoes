@@ -12,10 +12,14 @@ Página onde cada pesquisador monta e publica a configuração do jogo
 
 ## Como publicar uma configuração
 
-1. Na página, preencha os valores. **Testar antes de publicar** abre o jogo com o que está na tela, sem
+A página abre com duas caixas: **Pegar link ou testar uma configuração pronta** e **Criar nova configuração**.
+
+1. Em **Criar nova configuração**, siga os 5 passos: carregar de onde partir, nome, ajudantes, mudanças no
+   ambiente e fases. **Testar antes de publicar** abre o jogo com o que está na tela, sem
    senha e sem salvar arquivo. Só funciona naquele navegador, e os resultados saem marcados como teste.
 2. Clique em **Publicar** e digite a sua senha de pesquisador, a mesma que baixa os resultados.
-3. Copie o link do participante e o de teste, que já funcionam.
+3. Copie o link do participante e o de teste, que já funcionam. Depois, os dois ficam em **Pegar link ou
+   testar uma configuração pronta**.
 
 Configuração publicada não muda e não é apagada. Ao mudar um valor de uma já publicada, a página passa
 para o número seguinte. As regras e os motivos estão em
@@ -50,3 +54,4 @@ As cores, a fonte dos títulos e os botões seguem as telas do jogo. As cores fi
 - **Fontes:** Boogaloo e Atkinson Hyperlegible Next, licença OFL (`site/fontes/`).
 - **Desenhos** (`site/imagens/`): recortados de `Assets/Art/UI/UndercookedIcons1.png`, do jogo. São do
   Undercooked, de Dalton Lima, licença MIT (`site/imagens/LICENSE-undercooked.txt`).
+- **Foto dos ajudantes** (`site/imagens/ajudantes.webp`): tirada no jogo, com os 5 dele embaixo e 5 novos em cima.

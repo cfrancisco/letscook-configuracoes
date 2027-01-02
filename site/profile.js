@@ -54,14 +54,17 @@ function placeOf(score) {
 /** With the sign of subtraction, which doesn't break away from the number. */
 export const showScore = (score) => String(score).replace(".", ",").replace("-", "\u2212");
 
+/** The rule, which the page shows in bold, and the details after it. */
 export function explainProfile() {
   const ana = CLASSIC_HELPERS.at(-1);
   const awake = Number((1 - ana.sleepChance).toFixed(2));
-  return "Perfil = velocidade × chance de não dormir + rosto (feliz " + FACE_VALUES.Happy + ", confuso " + FACE_VALUES.Confused +
+  const rule = "Perfil = velocidade × chance de não dormir + rosto (feliz " + FACE_VALUES.Happy + ", confuso " + FACE_VALUES.Confused +
     ", bravo " + showScore(FACE_VALUES.Angry) + "). A Ana, por exemplo: " + ana.speed + " × " + showScore(awake) + " + " +
     FACE_VALUES[ana.helpFace] + " = " + showScore(HIGHEST) + ". A partir de " + showScore(FACILITATOR_FROM) +
-    " é facilitador, até " + showScore(DETRACTOR_UP_TO) + " é detrator, e entre os dois é neutro. Os riscos da barra são os ajudantes " +
-    "da coleta principal, com os valores de lá: " + CLASSICS.map(({ name, score }) => name + " " + showScore(score)).join(", ") +
+    " é facilitador, até " + showScore(DETRACTOR_UP_TO) + " é detrator, e entre os dois é neutro.";
+  const details = "Os riscos da barra são os ajudantes da coleta principal, com os valores de lá: " +
+    CLASSICS.map(({ name, score }) => name + " " + showScore(score)).join(", ") +
     ". Nos resultados, um ajudante novo recebe Good, Neutral ou Bad por esta conta, e os cinco do jogo ficam com o rótulo de sempre. " +
     "A velocidade trocada em uma fase não entra.";
+  return { rule, details };
 }
