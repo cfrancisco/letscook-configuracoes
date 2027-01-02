@@ -120,7 +120,7 @@ section { min-width: 0; padding: 20px 24px 22px; background: var(--paper); borde
 .choice.ready { --focus: #0a6a86; color: var(--cream); background-color: var(--night); background-image: url("imagens/sopa.webp"); border-color: #111b1a; }
 .choice.ready b { color: var(--amber); }
 .choice.ready:hover { background-color: #2c3f3d; }
-.choice.new { background-color: var(--amber); background-image: url("imagens/panela.webp"); background-size: auto 56px; }
+.choice.new { background-color: var(--amber); background-image: url("imagens/tomate.webp"); }
 .choice.new:hover { background-color: var(--amber-light); }
 .choice:hover { transform: translateY(-2px); }
 .choice:active { transform: translateY(2px); }
@@ -170,6 +170,7 @@ figcaption { margin-top: 6px; font-size: 15px; color: var(--muted); }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 32px; margin-top: 12px; }
 .option p { margin: 4px 0 10px; }
 .switch { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.switch input { flex: none; }
 input:disabled { opacity: .5; }
 .row input[type="text"], .row select { min-height: 46px; }
 .or { padding-bottom: 11px; color: var(--muted); }
