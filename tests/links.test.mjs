@@ -12,7 +12,7 @@ test("the participant's link never opens the test button", () => {
 test("the test link is the same configuration with teste=1", () => {
   assert.equal(testLink("configuracao-adriana-1"),
     "https://cfrancisco.github.io/LetCook/?config=configuracao-adriana-1&teste=1");
-  assert.equal(testLink(""), "https://cfrancisco.github.io/LetCook/");
+  assert.equal(testLink(""), "https://cfrancisco.github.io/LetCook/?teste=1");
 });
 
 test("the link of the draft can't be the one of a published configuration", () => {

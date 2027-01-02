@@ -6,7 +6,7 @@ Página onde cada pesquisador monta e publica a configuração do jogo
 - Página: https://cfrancisco.github.io/letscook-configuracoes/
 - Link do participante: `https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1`
 - Link de teste, só para pesquisadores: `https://cfrancisco.github.io/LetCook/?config=configuracao-exemplo-1&teste=1`.
-  A tela inicial ganha o botão **Iniciar fase aleatória**, que vai direto a uma fase.
+  A tela inicial ganha o botão **Iniciar fase aleatória**, que vai direto a uma fase, e a sessão inteira é gravada como teste.
 
 **Tudo aqui é público.** Não coloque dados nem nomes de participantes.
 
