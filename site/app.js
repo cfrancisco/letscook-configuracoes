@@ -22,7 +22,7 @@ const PHASE_COLUMNS = [
   { title: "Ajudante", kind: "help", path: () => "hasAssistant" },
   { title: "Velocidade do ajudante", path: () => "assistantSpeed", empty: "própria", needsAssistant: true },
   { title: "Passagem aberta", kind: "checkbox", path: () => "openPassage", needsAssistant: true },
-  { title: "Entrega do lado do chef", kind: "checkbox", path: () => "chefDelivery" },
+  { title: "Entrega do lado do cozinheiro", kind: "checkbox", path: () => "chefDelivery" },
   { title: "Novo pedido a cada", unit: "s", path: () => "orders.intervalSeconds" },
   { title: "Pedidos ao mesmo tempo", unit: "1 a 5", path: () => "orders.maxConcurrent" },
   { title: "Expira", kind: "checkbox", path: () => "expiration.enabled" },
@@ -42,6 +42,7 @@ const ASSISTANT_COLUMNS = [
 ];
 
 const $ = (id) => document.getElementById(id);
+const GAME_DEFAULT = "Padrão do jogo";
 let defaults;           // the game's own configuration, read once
 let config;             // what is being edited; may hold invalid values while typing
 let published = [];     // [{ name, studyCode, configVersion }]
@@ -211,9 +212,10 @@ function buildPhases() {
     if (node.tagName === "SELECT") node.prepend(element("option", { value: "", textContent: "vários", disabled: true, hidden: true }));
     all.append(element("td", {}, node));
   });
-  // The same two fields of the row "Todas", also among the options of the whole session.
+  // The same fields of the row "Todas", also in the step "Mudanças no Ambiente".
   $("lettuce").dataset.all = PHASE_COLUMNS.findIndex((column) => column.title === "Alface");
   $("lettuce-points").dataset.all = PHASE_COLUMNS.findIndex((column) => column.needsLettuce);
+  $("chef-delivery").dataset.all = PHASE_COLUMNS.findIndex((column) => column.title === "Entrega do lado do cozinheiro");
   $("phases").replaceChildren(headerRow("Fase", PHASE_COLUMNS), element("tbody", {},
     row("Treino", "training", config.training), all,
     ...config.phases.map((phase, i) => row(String(i + 1), "phases." + i, phase))));
@@ -471,11 +473,13 @@ function rebuildPhases(focused) {
   $("phases").querySelector(focused)?.focus();
 }
 
-function edit(source, { author = "", version = 1 } = {}) {
+/** "from" is what the first step says that was loaded. */
+function edit(source, { author = "", version = 1, from = GAME_DEFAULT } = {}) {
   config = withNewFields(structuredClone(source));
   config.studyCode = toCode(author);
   config.configVersion = version;
   $("author").value = author;
+  $("loaded").textContent = from;
   $("file-problems").hidden = true;
   changed = false;
   buildAssistants();
@@ -503,18 +507,27 @@ async function fetchJson(address) {
 async function loadPublished() {
   try {
     published = await listPublished();
-    $("published-error").hidden = true;
+    showListError(false);
   } catch (error) {
     console.error("lista", error);
-    $("published-error").hidden = false;
+    showListError(true);
   }
   showPublished("");
 }
 
+/** The list is in two places: to take a link, and to load in the first step. */
+function showListError(failed) {
+  for (const node of document.querySelectorAll(".published-error")) node.hidden = !failed;
+}
+
 function showPublished(chosen) {
-  $("published").replaceChildren(element("option", { value: "", textContent: "Padrão do jogo" }),
-    ...published.map((item) => element("option", { value: item.name, textContent: item.name })));
-  $("published").value = chosen;
+  const fill = (list, value) => {
+    list.replaceChildren(element("option", { value: "", textContent: GAME_DEFAULT }),
+      ...published.map((item) => element("option", { value: item.name, textContent: item.name })));
+    list.value = value;
+  };
+  fill($("published"), chosen);
+  fill($("base"), $("base").value);
   showLinks();
 }
 
@@ -607,18 +620,44 @@ function showDone(name) {
 }
 
 // ---------------------------------------------------------------------------
+// The entry and its two paths. The address has the one on the screen, so the browser's Back works.
+// ---------------------------------------------------------------------------
+
+function showView() {
+  const wanted = location.hash.slice(1);
+  const view = ["pronta", "nova"].includes(wanted) ? wanted : "";
+  for (const node of document.querySelectorAll("[data-view]")) node.hidden = !node.dataset.view.split(" ").includes(view);
+  document.body.dataset.at = view;
+}
+
+/** Also takes the keyboard and the screen reader to the new view. */
+function changeView() {
+  showView();
+  const title = document.querySelector("section[data-view]:not([hidden]) h2");
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------------------
 // Buttons
 // ---------------------------------------------------------------------------
 
 const copyParticipant = () => copy(participantLink($("published").value), "Link do participante copiado.");
 const copyTest = () => copy(testLink($("published").value), "Link de teste copiado. Não mande ao participante.");
 
+// Fields that change nothing in the configuration by themselves.
+const NOT_VALUES = ["published", "base", "open-file", "new-assistant"];
+
 function connect() {
+  addEventListener("hashchange", changeView);
   document.addEventListener("input", (event) => {
-    if (config && event.target.closest("main") && event.target.id !== "new-assistant") leavePublished(event);
+    if (config && event.target.closest("main") && !NOT_VALUES.includes(event.target.id)) leavePublished(event);
     onEdit(event);
   });
-  $("profile-hint").textContent = explainProfile();
+  const profile = explainProfile();
+  $("profile-rule").textContent = profile.rule;
+  $("profile-details").textContent = profile.details;
   $("new-assistant-form").addEventListener("submit", addAssistant);
   $("published").addEventListener("change", showLinks);
   for (const id of ["copy-link", "done-copy"]) $(id).addEventListener("click", copyParticipant);
@@ -629,14 +668,17 @@ function connect() {
   $("publish-form").addEventListener("submit", confirmPublish);
   for (const id of ["publish-cancel", "done-close"]) $(id).addEventListener("click", () => $("publish-dialog").close());
 
-  $("use-as-base").addEventListener("click", async () => {
-    const name = $("published").value;
-    if (!canDiscard()) return;
-    if (!name) return edit(defaults);
+  $("load-base").addEventListener("click", async () => {
+    const name = $("base").value;
+    if (!defaults || !canDiscard()) return;
+    if (!name) {
+      edit(defaults);
+      return toast("Carregado o padrão do jogo.");
+    }
     try {
       const source = parse(await readPublished(name));
-      edit(source, { author: source.studyCode, version: nextVersion(source.studyCode) });
-      toast("Valores copiados, com um número novo.");
+      edit(source, { author: source.studyCode, version: nextVersion(source.studyCode), from: name });
+      toast("Carregada, com um número novo.");
     } catch (error) {
       console.error(name, error);
       toast("Não consegui abrir essa configuração. Tente de novo.");
@@ -652,7 +694,7 @@ function connect() {
       // Wrong values can be fixed in the form; a missing or unknown field can't.
       const problems = check(source).problems.filter((problem) => problem.structural);
       if (problems.length) throw new Error(problems.map((problem) => problem.label + ": " + problem.message).join("\n"));
-      edit(source, { author: source.studyCode, version: source.configVersion });
+      edit(source, { author: source.studyCode, version: source.configVersion, from: file.name });
     } catch (error) {
       $("file-problems").textContent = "Não dá para abrir " + file.name + ".\n" + error.message;
       $("file-problems").hidden = false;
@@ -671,6 +713,7 @@ function connect() {
 }
 
 async function start() {
+  showView();
   connect();
   try {
     defaults = await fetchJson("padrao.json");

@@ -19,7 +19,7 @@ const PHASE_LABELS = {
   "hasAssistant": "ajudante na fase",
   "perfectAssistant": "ajudante perfeito",
   "openPassage": "passagem aberta",
-  "chefDelivery": "entrega do lado do chef",
+  "chefDelivery": "entrega do lado do cozinheiro",
   "end": "fim da fase",
   "end.type": "como a fase termina",
   "end.seconds": "duração",
