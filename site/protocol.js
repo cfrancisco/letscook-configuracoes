@@ -19,6 +19,7 @@ const PHASE_LABELS = {
   "hasAssistant": "ajudante na fase",
   "perfectAssistant": "ajudante perfeito",
   "openPassage": "passagem aberta",
+  "chefDelivery": "entrega do lado do chef",
   "end": "fim da fase",
   "end.type": "como a fase termina",
   "end.seconds": "duração",
@@ -164,6 +165,7 @@ function checkPhase(phase, path, warnings) {
   const hasAssistant = phase.boolean("hasAssistant");
   const perfect = phase.boolean("perfectAssistant");
   const openPassage = phase.boolean("openPassage");
+  phase.optionalBoolean("chefDelivery");
   phase.positive("chefSpeed");
   const assistantSpeed = phase.positive("assistantSpeed", { orNull: true });
   // The form of the page always writes these three together.
@@ -275,6 +277,11 @@ function section(source, prefix, add) {
       problem(field, "precisa ser true ou false", true);
       return undefined;
     },
+    /** For a field newer than files already in use: without it, false. */
+    optionalBoolean(field) {
+      known.add(field);
+      return source !== undefined && Object.hasOwn(source, field) ? this.boolean(field) : false;
+    },
     integer(field, minimum) {
       const value = take(field);
       if (value === undefined) return undefined;
@@ -329,6 +336,12 @@ export function toCode(text) {
 
 export function nameOf(config) {
   return "configuracao-" + config.studyCode + "-" + config.configVersion;
+}
+
+/** A file made before the delivery on the chef's side plays the same with the field, turned off. */
+export function withNewFields(config) {
+  for (const phase of [config.training, ...config.phases]) phase.chefDelivery ??= false;
+  return config;
 }
 
 /** The text that goes in the file: always written the same way. */

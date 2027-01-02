@@ -4,6 +4,7 @@ import { describeOutfit, drawOutfit } from "./outfits.js";
 import { explainProfile, profileOf, SCALE, showScore } from "./profile.js";
 import {
   ASSISTANTS, assistantNames, check, describe, LETTUCE_POINTS, MAX_ASSISTANTS, nameOf, nameProblem, parse, toCode, toText,
+  withNewFields,
 } from "./protocol.js";
 import { fromName, listPublished, publish, readPublished } from "./server.js";
 import { suggestedChopSeconds } from "./suggestion.js";
@@ -21,6 +22,7 @@ const PHASE_COLUMNS = [
   { title: "Ajudante", kind: "help", path: () => "hasAssistant" },
   { title: "Velocidade do ajudante", path: () => "assistantSpeed", empty: "própria", needsAssistant: true },
   { title: "Passagem aberta", kind: "checkbox", path: () => "openPassage", needsAssistant: true },
+  { title: "Entrega do lado do chef", kind: "checkbox", path: () => "chefDelivery" },
   { title: "Novo pedido a cada", unit: "s", path: () => "orders.intervalSeconds" },
   { title: "Pedidos ao mesmo tempo", unit: "1 a 5", path: () => "orders.maxConcurrent" },
   { title: "Expira", kind: "checkbox", path: () => "expiration.enabled" },
@@ -470,7 +472,7 @@ function rebuildPhases(focused) {
 }
 
 function edit(source, { author = "", version = 1 } = {}) {
-  config = structuredClone(source);
+  config = withNewFields(structuredClone(source));
   config.studyCode = toCode(author);
   config.configVersion = version;
   $("author").value = author;
